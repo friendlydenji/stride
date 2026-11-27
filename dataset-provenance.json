@@ -1,0 +1,56 @@
+{
+  "source": "Vickers and Vertosick2016",
+  "doi": "10.1186/s13102-016-0052-y",
+  "url": "https://media.springernature.com/full/springer-static/esm/art%3A10.1186%2Fs13102-016-0052-y/MediaObjects/13102_2016_52_MOESM2_ESM.xlsx",
+  "sha256": "efee4d95613f10280082ebe4b44bbfce327594c0d7552b10995e51c39088ff22",
+  "rawRows": 2303,
+  "eligibleRunners": 1706,
+  "eligiblePairs": 2470,
+  "test": {
+    "hm": {
+      "runners": 254,
+      "pairs": 338,
+      "vdot": {
+        "mae": 6.922221379710205,
+        "rmse": 9.735467603481116,
+        "bias": -2.523441546168801,
+        "mape": 5.779192582117556
+      },
+      "improved": {
+        "mae": 6.3509114974351135,
+        "rmse": 9.083481367026588,
+        "bias": -1.2739280694385953,
+        "mape": 5.300865199855509
+      },
+      "maeImprovementPercent": 8.253273782165705,
+      "pairedRunnerBootstrapCI_minutes": [
+        0.24014490559368304,
+        0.8912872573256044
+      ],
+      "empirical80Coverage": 0.7578740157480315
+    },
+    "fm": {
+      "runners": 307,
+      "pairs": 462,
+      "vdot": {
+        "mae": 17.98009095241398,
+        "rmse": 24.621290452363446,
+        "bias": -15.581468262766736,
+        "mape": 7.517637585690255
+      },
+      "improved": {
+        "mae": 12.073199197837454,
+        "rmse": 17.915722974446194,
+        "bias": -0.6562946457787977,
+        "mape": 5.186542435348334
+      },
+      "maeImprovementPercent": 32.85240197176799,
+      "pairedRunnerBootstrapCI_minutes": [
+        4.564269728548999,
+        7.2372309541962405
+      ],
+      "empirical80Coverage": 0.7882736156351792
+    }
+  },
+  "scope": "Self-reported cross-distance equivalence; no race dates or full training pace histories; not prospective next-race validation."
+}

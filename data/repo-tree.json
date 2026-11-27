@@ -1,0 +1,47 @@
+{
+  "sha": "659d1fb2e8b7576d2095ac6c7c7f40988f5b7750",
+  "url": "https://api.github.com/repos/orieldave/marathon_times/git/trees/659d1fb2e8b7576d2095ac6c7c7f40988f5b7750",
+  "tree": [
+    {
+      "path": ".gitignore",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "00c3820f6196006c13d8a651c77b0bf40e1daf67",
+      "size": 40,
+      "url": "https://api.github.com/repos/orieldave/marathon_times/git/blobs/00c3820f6196006c13d8a651c77b0bf40e1daf67"
+    },
+    {
+      "path": "README.md",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "e5cee0e25066e260d099ed19bd178b18c697a6d4",
+      "size": 2381,
+      "url": "https://api.github.com/repos/orieldave/marathon_times/git/blobs/e5cee0e25066e260d099ed19bd178b18c697a6d4"
+    },
+    {
+      "path": "explore.ipynb",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "69e2093bb4ad9ae0a5700d82a18cc02cba241856",
+      "size": 752350,
+      "url": "https://api.github.com/repos/orieldave/marathon_times/git/blobs/69e2093bb4ad9ae0a5700d82a18cc02cba241856"
+    },
+    {
+      "path": "trained_models.pkl",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "5852e8968585dcd1401c6c9fce4acdba25332f17",
+      "size": 8270,
+      "url": "https://api.github.com/repos/orieldave/marathon_times/git/blobs/5852e8968585dcd1401c6c9fce4acdba25332f17"
+    },
+    {
+      "path": "trained_models_poly.pkl",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "05aadca1c7794802d299b99bf2a19afd8afb2f15",
+      "size": 8964,
+      "url": "https://api.github.com/repos/orieldave/marathon_times/git/blobs/05aadca1c7794802d299b99bf2a19afd8afb2f15"
+    }
+  ],
+  "truncated": false
+}
