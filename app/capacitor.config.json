@@ -1,0 +1,8 @@
+{
+  "appId": "app.stride.hybrid",
+  "appName": "Stride Hybrid",
+  "webDir": "native/www",
+  "backgroundColor": "#f8f9fb",
+  "ios": {"contentInset":"automatic"},
+  "android": {"allowMixedContent":false}
+}

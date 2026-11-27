@@ -1,0 +1,28 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {trainingHistory} from './response-fixture.mjs';
+import {initialState,keyDate,addDays,ensureProgram,validateBackup} from '../dist/engine.mjs';
+test('learned model UI exposes real metrics, supports historical corrections, export and opt-out',async()=>{
+ const current=keyDate(),f=trainingHistory(.5,90,addDays(current,-90)),seed=initialState(addDays(current,-57));
+ Object.assign(seed.profile,{height:170,weight:70,pace:8,weeklyKm:14,experience:'regular'});seed.onboarded=true;seed.logs=f.state.logs;seed.checkins=f.state.checkins;ensureProgram(seed);
+ const original=JSON.stringify(seed.program),storage=new Map([['stride-training-v2',JSON.stringify(seed)]]),handlers={},app={innerHTML:''};
+ const modal={innerHTML:'',open:false,showModal(){this.open=true;},close(){this.open=false;},addEventListener(){}};
+ const toast={textContent:'',classList:{add(){},remove(){}}};
+ globalThis.localStorage={getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v)};globalThis.window={scrollTo(){},addEventListener(){}};
+ globalThis.document={querySelector:s=>s==='#app'?app:s==='#modal'?modal:s==='#toast'?toast:null,addEventListener:(n,fn)=>handlers[n]=fn,createElement:()=>({click(){}})};
+ globalThis.setInterval=()=>0;globalThis.setTimeout=()=>0;globalThis.clearTimeout=()=>{};
+ globalThis.FormData=class{constructor(form){this.fields=form.fields;}get(k){return this.fields[k]??null;}has(k){return k in this.fields;}};
+ let exported;URL.createObjectURL=blob=>{exported=blob;return 'blob:model-test';};URL.revokeObjectURL=()=>{};
+ await import('../dist/app.mjs');
+ const click=(action,extra={})=>handlers.click({target:{closest:()=>({dataset:{action,...extra},tagName:'BUTTON'})},preventDefault(){}});
+ const submit=(form,fields,extra={})=>{const error={textContent:''};handlers.submit({preventDefault(){},target:{dataset:{form,...extra},fields,querySelector:()=>error}});assert.equal(error.textContent,'');};
+ click('nav',{view:'model'});assert.match(app.innerHTML,/Today[’']s training load/);assert.match(app.innerHTML,/Session RPE/);assert.match(app.innerHTML,/8\/8 predictions/);assert.match(app.innerHTML,/DOSES CONSIDERED TODAY/);assert.match(app.innerHTML,/does not require labelled notes/);
+ click('response-report');const report=JSON.parse(await exported.text());assert.equal(report.models.effort.samples,90);assert.ok(report.models.effort.fit.coefficients.length>10);assert.equal(report.models.effort.active,true);
+ click('checkin');assert.match(modal.innerHTML,/Previous day.*activity/);assert.match(modal.innerHTML,/Resting heart-rate source/);assert.match(modal.innerHTML,/value="watch-a"/);
+ click('history-checkin');const historical=addDays(current,-15);submit('checkin-date',{date:historical});assert.match(modal.innerHTML,/ADD \/ EDIT ACTUAL HISTORY/);
+ submit('checkin',{pain:'',painArea:'',available:'',fatigue:'',soreness:'',sleep:'',rhr:'62',rhrSource:'watch-a',hrv:'50',metric:'RMSSD',device:'watch-a',previousActivity:'logged'},{date:historical});
+ let state=JSON.parse(storage.get('stride-training-v2'));assert.equal(state.checkins[historical].partial,true);assert.equal(state.checkins[historical].fatigue,null);assert.equal(state.checkins[historical].soreness,null);assert.equal(state.checkins[historical].revisions.length,1);assert.equal(Object.keys(state.logs).length,90);assert.equal(validateBackup(state),null);assert.equal(JSON.stringify(state.program),original);
+ submit('learning',{enabled:'off'});state=JSON.parse(storage.get('stride-training-v2'));assert.equal(state.learning.enabled,false);assert.match(app.innerHTML,/Automatic adjustment with the personal model is disabled/);
+ submit('learning',{enabled:'on'});state=JSON.parse(storage.get('stride-training-v2'));assert.equal(state.learning.enabled,true);assert.equal(JSON.stringify(state.program),original);
+ click('workout',{date:current});assert.match(modal.innerHTML,/PERSONAL LOAD-RESPONSE MODEL/);assert.doesNotMatch(modal.innerHTML,/95% ready/);
+});

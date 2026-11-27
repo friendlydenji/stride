@@ -1,0 +1,14 @@
+import {cp,mkdir,readFile,writeFile,rm} from 'node:fs/promises';
+import {fileURLToPath} from 'node:url';
+import path from 'node:path';
+import {build} from 'esbuild';
+const root=fileURLToPath(new URL('../',import.meta.url)),out=path.join(root,'native/www');
+await rm(out,{recursive:true,force:true});await mkdir(out,{recursive:true});
+const web=path.join(root,'dist');
+await cp(web,out,{recursive:true,filter:src=>!['server','.openai'].includes(path.relative(web,src).split(path.sep)[0])});
+let html=await readFile(path.join(out,'index.html'),'utf8');
+html=html.replace('./app.mjs?v=0.9','./native-app.mjs');
+await writeFile(path.join(out,'index.html'),html);
+await rm(path.join(out,'sw.js'));
+await build({entryPoints:[path.join(root,'native/entry.mjs')],bundle:true,format:'esm',target:'es2022',outfile:path.join(out,'native-app.mjs'),minify:true});
+console.log('Prepared shared app + local analyzer + Preferences for Capacitor at native/www.');

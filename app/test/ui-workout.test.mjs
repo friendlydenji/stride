@@ -1,0 +1,31 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {initialState,ensureProgram,keyDate,addDays,validateBackup} from '../dist/engine.mjs';
+test('workout form saves sets, advances next workout and recomputes after an edit',async()=>{
+ const current=keyDate(),start=addDays(current,-7),seed=initialState(start);
+ seed.onboarded=true;Object.assign(seed.profile,{height:160,weight:65,pace:8.5,weeklyKm:16.5,experience:'regular'});ensureProgram(seed);
+ const original=JSON.stringify(seed.program),storage=new Map([['stride-training-v2',JSON.stringify(seed)]]),handlers={},app={innerHTML:''};
+ const modal={innerHTML:'',open:false,showModal(){this.open=true;},close(){this.open=false;},addEventListener(){}};
+ const toast={textContent:'',classList:{add(){},remove(){}}};
+ globalThis.localStorage={getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v)};
+ globalThis.window={scrollTo(){},addEventListener(){}};
+ globalThis.document={querySelector:s=>s==='#app'?app:s==='#modal'?modal:s==='#toast'?toast:null,addEventListener:(n,fn)=>handlers[n]=fn,createElement:()=>({click(){}})};
+ globalThis.setInterval=()=>0;globalThis.setTimeout=()=>0;globalThis.clearTimeout=()=>{};
+ globalThis.FormData=class{constructor(f){this.fields=f.fields;}get(k){return this.fields[k]??null;}has(k){return k in this.fields;}};
+ await import('../dist/app.mjs');
+ const click=(action,extra={})=>handlers.click({target:{closest:()=>({dataset:{action,...extra},tagName:'BUTTON'})},preventDefault(){}});
+ const complete=(date,sets='12,12,12')=>{
+  click('complete',{date});assert.match(modal.innerHTML,/Reps for each set/);assert.match(modal.innerHTML,/Actual variation/);
+  const error={textContent:''};handlers.submit({preventDefault(){},target:{dataset:{form:'complete',date},querySelector:()=>error,fields:{actualType:'strength',minutes:'35',rpe:'5',pain:'0',painArea:'',assessment:'easy',actualChange:'on',note:'quá nhẹ nên thêm hiệp', 'sets-wall-push':sets,'level-wall-push':'0','erpe-wall-push':'7','epain-wall-push':'0','form-wall-push':'on'}}});
+  assert.equal(error.textContent,'');assert.match(modal.innerHTML,/ANALYZED ON THIS DEVICE/);
+ };
+ complete(start);complete(addDays(start,2));
+ click('program-week',{week:'1'});assert.match(app.innerHTML,/High incline push-up/);assert.match(app.innerHTML,/3 × 6 repetitions/);assert.match(app.innerHTML,/Lower body/);
+ let state=JSON.parse(storage.get('stride-training-v2'));assert.equal(state.logs[start].exercises[0].sets.length,3);assert.equal(Object.keys(state.logs).length,2);assert.equal(JSON.stringify(state.program),original);assert.equal(validateBackup(state),null);
+ click('edit-log',{date:start});assert.match(modal.innerHTML,/Edit logged activity/);complete(start,'12,12,8');
+ click('program-week',{week:'1'});assert.match(app.innerHTML,/Wall push-up/);assert.doesNotMatch(app.innerHTML,/<button class="exercise-link"[^>]*>High incline push-up/);
+ state=JSON.parse(storage.get('stride-training-v2'));assert.equal(Object.keys(state.logs).length,2);assert.equal(state.logs[start].revisions.length,1);assert.equal(validateBackup(state),null);
+ click('nav',{view:'model'});assert.match(app.innerHTML,/2 labelled notes/);
+ click('nav',{view:'profile'});assert.match(app.innerHTML,/Existing API connection · not linked/);assert.match(app.innerHTML,/no signed APK\/IPA release/);
+ click('install');assert.match(modal.innerHTML,/Safari/);
+});

@@ -1,0 +1,16 @@
+import assert from 'node:assert/strict';
+import worker from '../dist/server/index.js';
+const get=path=>worker.fetch(new Request('https://stride.test'+path),{},{});
+const home=await get('/');
+assert.equal(home.status,200);
+assert.match(await home.text(),/app\.mjs\?v=0\.9/);
+const model=await get('/race-population.mjs?v=0.9');
+assert.match(model.headers.get('Content-Type'),/javascript/);
+assert.match(await model.text(),/race-volume-residual-1/);
+assert.match(await (await get('/app.mjs?v=0.9')).text(),/Race \+ volume model/);
+assert.match(await (await get('/sw.js')).text(),/stride-shell-0\.9\.0/);
+assert.equal((await get('/server/strava.mjs')).status,404);
+const strava=await (await get('/api/strava/status')).json();
+assert.equal(strava.configured,false);
+assert.equal(strava.connected,false);
+console.log('Built Worker smoke passed: v0.9 assets, model, offline shell and unconfigured Strava.');
