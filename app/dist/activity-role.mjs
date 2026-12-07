@@ -1,4 +1,4 @@
-import {activityEntries,isManual} from './records.mjs?v=0.9';
+import {activityEntries,isManual} from './records.mjs?v=0.10.0';
 export const ACTIVITY_MODEL_VERSION='activity-role-gaussian-1';
 export const ROLES={auto:'Detect automatically',easy:'Easy',long:'Long / endurance',quality:'Hard / quality session',strength:'Strength',recovery:'Recovery',other:'Other'};
 export const SPORTS={run:'Road run',trail:'Trail run',treadmill:'Treadmill run',strength:'Calisthenics / strength',isometric:'Isometric',walk:'Walk',hike:'Hiking',ride:'Ride',recovery:'Recovery',other:'Other'};

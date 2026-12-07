@@ -1,10 +1,11 @@
-import {buildProgram,validProgram,PROGRAM_VERSION,PROGRAM_EXERCISES,strengthItems,strengthMinutes,planWeeks,planDays,validatePlan} from './program.mjs?v=0.9';
-import {overlayProgression,executable,validExerciseLog,LADDERS} from './progression.mjs?v=0.9';
-import {personalDecision,targetEffort} from './response-model.mjs?v=0.9';
-import {activityEntries,activitiesOn,activityForSession,isManual} from './records.mjs?v=0.9';
-import {validateSchedule} from './calendar-plan.mjs?v=0.9';
-import {trainingPaces} from './vdot.mjs?v=0.9';
-import {reconcileActivity} from './activity-role.mjs?v=0.9';
+import {validateRaceSnapshots} from './race-snapshots.mjs?v=0.10.0';
+import {buildProgram,validProgram,PROGRAM_VERSION,PROGRAM_EXERCISES,strengthItems,strengthMinutes,planWeeks,planDays,validatePlan} from './program.mjs?v=0.10.0';
+import {overlayProgression,executable,validExerciseLog,LADDERS} from './progression.mjs?v=0.10.0';
+import {personalDecision,targetEffort} from './response-model.mjs?v=0.10.0';
+import {activityEntries,activitiesOn,activityForSession,isManual} from './records.mjs?v=0.10.0';
+import {validateSchedule} from './calendar-plan.mjs?v=0.10.0';
+import {trainingPaces} from './vdot.mjs?v=0.10.0';
+import {reconcileActivity} from './activity-role.mjs?v=0.10.0';
 // Conservative planning heuristics; not a diagnostic or rehabilitation model.
 export const DAY = 86400000;
 export const keyDate = (date = new Date()) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh', year: 'numeric', month: '2-digit', day: '2-digit' }).format(date);
@@ -267,7 +268,7 @@ export function explainDecision(state,date,options={}){
   if(after?.unexpectedSpacing)reasons.push(after.reason);
   if(after?.activityAdjusted)reasons.push(after.activityReason||after.reason);
   if(after?.personal)reasons.push(after.personal.reason);
-  if(after?.shortened)reasons.push(`Only ${c.available} minutes available: shorten the session without catch-up training.`);
+  if(after?.shortened&&Number.isFinite(c?.available))reasons.push(`Only ${c.available} minutes available: shorten the session without catch-up training.`);
   if(after?.pendingFoundation)reasons.push(after.reason);
   if(after?.qualityReplaced)reasons.push(after.reason);
   if(before?.deload)reasons.push(`Week ${before.week+1} is a scheduled recovery week in the original plan.`);
@@ -339,6 +340,8 @@ export function validateBackup(data){
   const between=(v,min,max)=>Number.isFinite(v)&&v>=min&&v<=max;
   const record=x=>x&&typeof x==='object'&&!Array.isArray(x);
   if(!record(data)||data.version!==2||!validDate(data.start)||typeof data.onboarded!=='boolean'||!record(data.profile))return 'This file is not a valid Stride v2 backup.';
+  const forecastIssue=validateRaceSnapshots(data.raceSnapshots);
+  if(forecastIssue)return forecastIssue;
   const p=data.profile;
   if(data.learning!=null&&(!record(data.learning)||typeof data.learning.enabled!=='boolean'))return 'Invalid personal-model settings.';
   if(data.program&&!validProgram(data.program))return 'The saved baseline plan is altered or invalid.';

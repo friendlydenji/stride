@@ -1,0 +1,20 @@
+{
+  "task": "held-out survey evaluation",
+  "split": {
+    "fit": 1,
+    "selection_and_interval_calibration": 2,
+    "held_out": 3
+  },
+  "python": "3.10.12",
+  "packages": {
+    "numpy": "2.2.6",
+    "pandas": "2.3.3",
+    "scipy": "1.15.3",
+    "scikit-learn": "1.7.2"
+  },
+  "inputs": {
+    "pairs.json": "61a8b256d972f329d0ddc6425ec8a22a20f1ca67d6d8e52344221b3db2766691",
+    "model-locked.json": "64a50d9bcdf4e6217d523eb705aca78efdcd751a511bdc71b0b564f350aed8d7"
+  },
+  "filters": "See train.py and README.md for distance, race difficulty, mileage and domain restrictions."
+}

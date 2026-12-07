@@ -20,10 +20,10 @@ test('workout form saves sets, advances next workout and recomputes after an edi
   assert.equal(error.textContent,'');assert.match(modal.innerHTML,/ANALYZED ON THIS DEVICE/);
  };
  complete(start);complete(addDays(start,2));
- click('program-week',{week:'1'});assert.match(app.innerHTML,/High incline push-up/);assert.match(app.innerHTML,/3 × 6 repetitions/);assert.match(app.innerHTML,/Lower body/);
+ click('program-week',{week:'1'});click('workout',{date:addDays(start,7)});assert.match(modal.innerHTML,/High incline push-up/);assert.match(modal.innerHTML,/3 × 6 repetitions/);assert.match(modal.innerHTML,/Lower body/);
  let state=JSON.parse(storage.get('stride-training-v2'));assert.equal(state.logs[start].exercises[0].sets.length,3);assert.equal(Object.keys(state.logs).length,2);assert.equal(JSON.stringify(state.program),original);assert.equal(validateBackup(state),null);
  click('edit-log',{date:start});assert.match(modal.innerHTML,/Edit logged activity/);complete(start,'12,12,8');
- click('program-week',{week:'1'});assert.match(app.innerHTML,/Wall push-up/);assert.doesNotMatch(app.innerHTML,/<button class="exercise-link"[^>]*>High incline push-up/);
+ click('program-week',{week:'1'});click('workout',{date:addDays(start,7)});assert.match(modal.innerHTML,/Wall push-up/);assert.doesNotMatch(modal.innerHTML,/<button class="exercise-link"[^>]*>High incline push-up/);
  state=JSON.parse(storage.get('stride-training-v2'));assert.equal(Object.keys(state.logs).length,2);assert.equal(state.logs[start].revisions.length,1);assert.equal(validateBackup(state),null);
  click('nav',{view:'model'});assert.match(app.innerHTML,/2 labelled notes/);
  click('nav',{view:'profile'});assert.match(app.innerHTML,/Existing API connection · not linked/);assert.match(app.innerHTML,/no signed APK\/IPA release/);

@@ -1,0 +1,17 @@
+# Reproduce the Stride v0.9 population baseline with the v0.10 tools
+
+From this directory, run:
+
+```sh
+python3 train.py --out runs/my-survey-fit
+python3 evaluate.py --input runs/my-survey-fit --out runs/my-survey-test
+python3 evaluate.py --out runs/my-locked-baseline-test
+```
+
+Each output directory must be new. Train verifies both the author workbook and its extracted CSV before fitting. Evaluate reads pairs and locked coefficients only. Calibration for the interval uses validation group 2 and the metrics use test group 3. The run manifest records input SHA-256 values, package versions, filters and runner split. The holdout metrics from `runs/v0.10-baseline-a` and `runs/v0.10-baseline-b` reproduced the original `test-results.json` byte for byte. The lock file stayed unchanged. Dataset provenance and attribution are in `README.md` and `dataset-provenance.json`.
+
+## Prospective evidence
+
+Stride saves date stamped snapshots in the local journal export under `raceSnapshots`. International-standard race distances are used for baseline targets. The matching manual or user-file benchmark must supply elapsed time. The app ignores Strava API records in its model inputs. Save the forecast seven days before the race to participate in the personal comparison. The report can also display forecasts saved at other horizons. For an external cohort, use a separately consented extract keyed by anonymous runner and date. Freeze provenance, race targets, training cutoff and candidate versions before opening the holdout; group by runner and preserve chronological order. Treat profiles whose training histories are incomplete as an explicit fallback group.
+
+The survey still supports held-out cross-distance estimates, with MAE 6.35 min for HM and 12.07 min for FM, while the validation of a longitudinal population model depends on an eligible independent cohort. The Runtastic study, [Retrospective Analysis of Training and Its Response in Marathon Finishers](https://pmc.ncbi.nlm.nih.gov/articles/PMC8191845/), describes dated sensor based training data from app users. The [large Strava cohort](https://pubmed.ncbi.nlm.nih.gov/39616560/) was provided under a limited research license and is not publicly available. No new external cohort was used to train or validate a release candidate.

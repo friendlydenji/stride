@@ -20,7 +20,7 @@ test('flexible profile, editable rest, multiple actual activities, trail reconci
  let state=JSON.parse(storage.get('stride-training-v2'));assert.equal(state.start,start);assert.equal(state.program.version,'hybrid-16-v2');assert.equal(state.profile.weeklyRuns,5);assert.deepEqual(state.profile.schedule.availableDays,[0,1,3,5,6]);assert.match(app.innerHTML,/5 \+ 2/);
  const original=JSON.stringify(state.program);
  assert.ok(Array.from({length:7},(_,i)=>baseSessions(state,addDays(start,i))).some(rows=>rows.filter(s=>s.type!=='rest').length===2));
- click('program-week',{week:'1'});assert.match(app.innerHTML,/activities for the day/);
+ click('program-week',{week:'1'});assert.match(app.innerHTML,/class="card selected-day"/);
  // Explicitly rest on Saturday and leave Sunday as an editable planned rest day.
  const sunday=addDays(current,-((new Date(current+'T12:00:00+07:00').getUTCDay()+7)%7));
  const saturday=addDays(sunday,-1);

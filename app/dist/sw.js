@@ -1,5 +1,6 @@
-const CACHE='stride-shell-0.9.0';
-const SHELL=['./','./index.html','./style.css?v=0.9','./app.mjs?v=0.9','./engine.mjs?v=0.9','./program.mjs?v=0.9','./progression.mjs?v=0.9','./review-model.mjs?v=0.9','./response-model.mjs?v=0.9','./calendar-plan.mjs?v=0.9','./records.mjs?v=0.9','./activity-role.mjs?v=0.9','./race-population.mjs?v=0.9','./vdot.mjs?v=0.9','./activity-import.mjs?v=0.9','./manifest.webmanifest','./favicon.svg','./icons/icon-192.png','./icons/icon-512.png'];
+// Generated shell metadata from scripts/sync-assets.mjs.
+const CACHE="stride-shell-0.10.0";
+const SHELL=["./","./index.html","./activity-import.mjs?v=0.10.0","./activity-role.mjs?v=0.10.0","./app.mjs?v=0.10.0","./calendar-plan.mjs?v=0.10.0","./calendar-view.mjs?v=0.10.0","./completion-form.mjs?v=0.10.0","./engine.mjs?v=0.10.0","./favicon.svg","./form-fields.mjs?v=0.10.0","./icons.mjs?v=0.10.0","./import-view.mjs?v=0.10.0","./journal-storage.mjs?v=0.10.0","./manifest.webmanifest","./program.mjs?v=0.10.0","./progression.mjs?v=0.10.0","./race-population.mjs?v=0.10.0","./race-snapshots.mjs?v=0.10.0","./records.mjs?v=0.10.0","./response-model.mjs?v=0.10.0","./review-model.mjs?v=0.10.0","./session-timer.mjs?v=0.10.0","./style.css?v=0.10.0","./vdot.mjs?v=0.10.0","./icons/icon-192.png","./icons/icon-512.png"];
 self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(SHELL))));
 self.addEventListener('activate',event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('stride-shell-')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',event=>{

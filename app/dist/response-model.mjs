@@ -1,4 +1,4 @@
-import {activityEntries,activitiesOn,isManual} from './records.mjs?v=0.9';
+import {activityEntries,activitiesOn,isManual} from './records.mjs?v=0.10.0';
 // Individual, supervised load-response regression. Associations, not causal or medical claims.
 // No population data, simulated training data, API calls or learned text labels enter this model.
 export const RESPONSE_VERSION='personal-response-ridge-2';
@@ -145,19 +145,27 @@ export function trainResponseModel(state,asOf){
   const eligible=rows.filter(r=>finite(r.y[key])&&(!['rhr','hrv'].includes(key)||r.cohort[key]===selectedCohorts[key])).map(r=>{
    const x=[...r.x];if(r.cohort.rhr!==selectedCohorts.rhr)x[8]=null;if(r.cohort.hrv!==selectedCohorts.hrv)x[9]=null;return {...r,x};
   });
-  const validation=[];
+  const validation=[], withoutHrv=x=>x.map((value,index)=>index===9?null:value);
   if(eligible.length>=MIN_RESPONSE_ROWS)for(const test of eligible.slice(-VALIDATION_ROWS)){
    const train=eligible.filter(r=>r.availability[key]<=test.date&&r.date<test.date);if(train.length<MIN_RESPONSE_ROWS-VALIDATION_ROWS)continue;
    const fit=fitRidge(train.map(r=>r.x),train.map(r=>r.y[key]));
    const baselineMean=mean(train.map(r=>r.y[key]));
-   validation.push({date:test.date,outcomeDate:test.availability[key],trainedThrough:train.at(-1).availability[key],predicted:predictTarget(fit,test.x,key),actual:test.y[key],baselineMean,baselinePersistence:finite(test.persistence[key])?test.persistence[key]:baselineMean});
+   const predictedWithoutHrv=finite(test.x[9])?predictTarget(fitRidge(train.map(r=>withoutHrv(r.x)),train.map(r=>r.y[key])),withoutHrv(test.x),key):null;
+   validation.push({predictedWithoutHrv,date:test.date,outcomeDate:test.availability[key],trainedThrough:train.at(-1).availability[key],predicted:predictTarget(fit,test.x,key),actual:test.y[key],baselineMean,baselinePersistence:finite(test.persistence[key])?test.persistence[key]:baselineMean});
   }
   const mae=validation.length?mean(validation.map(v=>Math.abs(v.predicted-v.actual))):null;
   const baselineMAE=validation.length?Math.min(mean(validation.map(v=>Math.abs(v.baselineMean-v.actual))),mean(validation.map(v=>Math.abs(v.baselinePersistence-v.actual)))):null;
+  const pairedHrv=validation.filter(row=>finite(row.predictedWithoutHrv));
+  const hrvEvaluation={
+   eligibleDays:eligible.length, daysWithInput:eligible.filter(row=>finite(row.x[9])).length,
+   validationDays:validation.length, pairedDays:pairedHrv.length,
+   maeWithHrv:pairedHrv.length?mean(pairedHrv.map(row=>Math.abs(row.predicted-row.actual))):null,
+   maeWithoutHrv:pairedHrv.length?mean(pairedHrv.map(row=>Math.abs(row.predictedWithoutHrv-row.actual))):null
+  };
   const lastObserved=eligible.at(-1)?.availability[key]||null,fresh=lastObserved&&gap(lastObserved,asOf)<=28;
   const active=!!fresh&&validation.length===VALIDATION_ROWS&&mae<=spec.maxError&&mae<baselineMAE*.9;
   const fit=eligible.length>=4?fitRidge(eligible.map(r=>r.x),eligible.map(r=>r.y[key])):null;
-  models[key]={key,...spec,samples:eligible.length,active,fit,mae,baselineMAE,validation,lastObserved,cohorts:selectedCohorts,status:eligible.length<MIN_RESPONSE_ROWS?'collecting':!fresh?'stale':active?'validated':'not-better',
+  models[key]={key,...spec,samples:eligible.length,active,fit,mae,baselineMAE,validation,hrvEvaluation,lastObserved,cohorts:selectedCohorts,status:eligible.length<MIN_RESPONSE_ROWS?'collecting':!fresh?'stale':active?'validated':'not-better',
    inputCounts:Object.fromEntries(['rhr','hrv'].map((f,i)=>[f,eligible.filter(r=>finite(r.x[8+i])).length])),
    weights:fit?FEATURES.map(([id,name],i)=>({id,name,coefficient:fit.coefficients[i+1]})).sort((a,b)=>Math.abs(b.coefficient)-Math.abs(a.coefficient)):[]};
  }

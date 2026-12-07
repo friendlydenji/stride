@@ -1,6 +1,21 @@
 import {Preferences} from '@capacitor/preferences';
-const key='stride-training-v2';
-try{const {value}=await Preferences.get({key});if(value)localStorage.setItem(key,value);}catch{}
-let writes=Promise.resolve();
-window.StrideNativeStorage={save(value){writes=writes.then(()=>Preferences.set({key,value})).catch(()=>{});return writes;}};
-await import('../dist/app.mjs');
+import {STORAGE_KEY} from '../dist/journal-storage.mjs?v=0.10.0';
+
+let raw, readFailed = false;
+try {
+  ({value: raw} = await Preferences.get({key: STORAGE_KEY}));
+} catch {
+  readFailed = true;
+}
+
+let writes = Promise.resolve();
+window.StrideNativeStorage = {
+  raw,
+  readFailed,
+  save(value) {
+    writes = writes.catch(() => {}).then(() => Preferences.set({key: STORAGE_KEY, value}));
+    return writes;
+  },
+};
+
+await import('../dist/app.mjs?v=0.10.0');

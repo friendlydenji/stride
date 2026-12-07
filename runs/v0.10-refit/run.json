@@ -1,0 +1,20 @@
+{
+  "task": "survey training",
+  "split": {
+    "fit": 1,
+    "selection_and_interval_calibration": 2,
+    "held_out": 3
+  },
+  "python": "3.10.12",
+  "packages": {
+    "numpy": "2.2.6",
+    "pandas": "2.3.3",
+    "scipy": "1.15.3",
+    "scikit-learn": "1.7.2"
+  },
+  "inputs": {
+    "races-source.xlsx": "efee4d95613f10280082ebe4b44bbfce327594c0d7552b10995e51c39088ff22",
+    "source.csv": "7c12bc7889f0f42ffb4b4a1675a41c1ef1117fce9c0177b28d2ae4a0164c9713"
+  },
+  "filters": "See train.py and README.md for distance, race difficulty, mileage and domain restrictions."
+}

@@ -1,4 +1,4 @@
-import {flexibleProgram,validateSchedule} from './calendar-plan.mjs?v=0.9';
+import {flexibleProgram,validateSchedule} from './calendar-plan.mjs?v=0.10.0';
 // A fixed, inspectable 16-week baseline. Reviews never write into this template.
 export const PROGRAM_VERSION='hybrid-16-v1';
 export const PHASES=[
