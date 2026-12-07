@@ -1,5 +1,5 @@
-import {addDays, daysBetween, daySessions, monday, shiftMonth, runPrescription} from './engine.mjs?v=0.10.0';
-import {WEEKDAYS} from './calendar-plan.mjs?v=0.10.0';
+import {addDays, daysBetween, daySessions, monday, shiftMonth, runPrescription} from './engine.mjs?v=0.10.1';
+import {WEEKDAYS} from './calendar-plan.mjs?v=0.10.1';
 
 export function sessionStatus(session) {
   if (session.done) return 'Completed';

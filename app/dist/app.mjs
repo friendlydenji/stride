@@ -1,23 +1,23 @@
-import {icon} from './icons.mjs?v=0.10.0';
-import {esc, field, select} from './form-fields.mjs?v=0.10.0';
-import {completionForm} from './completion-form.mjs?v=0.10.0';
-import {comparisonMarkup, importActivityForm} from './import-view.mjs?v=0.10.0';
-import {weekCalendar, monthCalendar, selectedDay} from './calendar-view.mjs?v=0.10.0';
-import {openJournal} from './journal-storage.mjs?v=0.10.0';
-import {migrateTimer, timerKey, timerText, toggleTimer} from './session-timer.mjs?v=0.10.0';
-import {keyDate,dateObj,addDays,daysBetween,monday,initialState,formatPace,EXERCISES,baselines,readiness,kneeLocked,weekIndex,sessionFor,baseSession,baseSessions,daySessions,exercisesFor,canMove,reviewEligibility,validateCheckin,shiftMonth,applyPainHold,explainDecision,MODEL_VERSION,validateBackup,RUN_TYPES,runPrescription,resolveProtection,returningToRun,programFor as rawProgramFor,ensureProgram,buildProgram,validateDayEdit,validatePlan} from './engine.mjs?v=0.10.0';
-import {planWeeks,planDays} from './engine.mjs?v=0.10.0';
-import {fitnessFor,trainingPaces,forecastFor,formatDuration,captureRaceForecast,raceForecastHistory} from './vdot.mjs?v=0.10.0';
-import {parseActivityFile,compareActivity,findActivityDuplicate} from './activity-import.mjs?v=0.10.0';
+import {icon} from './icons.mjs?v=0.10.1';
+import {esc, field, select} from './form-fields.mjs?v=0.10.1';
+import {completionForm} from './completion-form.mjs?v=0.10.1';
+import {comparisonMarkup, importActivityForm} from './import-view.mjs?v=0.10.1';
+import {weekCalendar, monthCalendar, selectedDay} from './calendar-view.mjs?v=0.10.1';
+import {openJournal} from './journal-storage.mjs?v=0.10.1';
+import {migrateTimer, timerKey, timerText, toggleTimer} from './session-timer.mjs?v=0.10.1';
+import {keyDate,dateObj,addDays,daysBetween,monday,initialState,formatPace,EXERCISES,baselines,readiness,kneeLocked,weekIndex,sessionFor,baseSession,baseSessions,daySessions,exercisesFor,canMove,reviewEligibility,validateCheckin,shiftMonth,applyPainHold,explainDecision,MODEL_VERSION,validateBackup,RUN_TYPES,runPrescription,resolveProtection,returningToRun,programFor as rawProgramFor,ensureProgram,buildProgram,validateDayEdit,validatePlan} from './engine.mjs?v=0.10.1';
+import {planWeeks,planDays} from './engine.mjs?v=0.10.1';
+import {fitnessFor,trainingPaces,forecastFor,formatDuration,captureRaceForecast,raceForecastHistory} from './vdot.mjs?v=0.10.1';
+import {parseActivityFile,compareActivity,findActivityDuplicate} from './activity-import.mjs?v=0.10.1';
 
-import {LADDERS,GROUP_NAMES,progressionFor,validExerciseLog,executable} from './progression.mjs?v=0.10.0';
-import {ASSESSMENTS,LOCAL_MODEL_VERSION,trainLocalModel,rebuildAnalyses} from './review-model.mjs?v=0.10.0';
+import {LADDERS,GROUP_NAMES,progressionFor,validExerciseLog,executable} from './progression.mjs?v=0.10.1';
+import {ASSESSMENTS,LOCAL_MODEL_VERSION,trainLocalModel,rebuildAnalyses} from './review-model.mjs?v=0.10.1';
 
-import {RESPONSE_VERSION,MIN_RESPONSE_ROWS,TARGETS,trainResponseModel,clearResponseCache,compactDecision,targetEffort} from './response-model.mjs?v=0.10.0';
+import {RESPONSE_VERSION,MIN_RESPONSE_ROWS,TARGETS,trainResponseModel,clearResponseCache,compactDecision,targetEffort} from './response-model.mjs?v=0.10.1';
 
-import {WEEKDAYS,normalizedSchedule,validateSchedule} from './calendar-plan.mjs?v=0.10.0';
-import {activityEntries,activitiesOn} from './records.mjs?v=0.10.0';
-import {ROLES,SPORTS,activityImpact} from './activity-role.mjs?v=0.10.0';
+import {WEEKDAYS,normalizedSchedule,validateSchedule} from './calendar-plan.mjs?v=0.10.1';
+import {activityEntries,activitiesOn} from './records.mjs?v=0.10.1';
+import {ROLES,SPORTS,activityImpact} from './activity-role.mjs?v=0.10.1';
 
 const displayPlanText=value=>({'Xây nền':'Foundation','Tăng khối lượng':'Build volume','Tăng năng lực':'Build capacity','Tải cao & đánh giá':'Peak & assess','Phục hồi':'Recovery','Tăng tải':'Build','Tải cao nhất':'Peak load'}[value]||value);
 function programFor(value){const p=rawProgramFor(value);return {...p,weeks:p.weeks.map(w=>({...w,phaseName:displayPlanText(w.phaseName),kind:displayPlanText(w.kind)}))};}
@@ -379,4 +379,4 @@ function raceHistoryMarkup(forecast){
  const saved=raceForecastHistory(state,today).slice(-10).reverse();
  return `<section class="race-history"><h3>Track a race forecast</h3><p>Save an estimate before race day. Then log the elapsed result as a confirmed benchmark on the race date. Forecasts saved seven days before a race can help validate personal estimates.</p><form data-form="race-forecast"><div class="race-forecast-fields">${field('Race date','raceDate',addDays(today,7),`type="date" min="${addDays(today,1)}" required`)}<button class="btn coral" type="submit">Save forecast</button></div><p class="form-error" id="form-error" role="alert"></p></form>${saved.map(row=>`<div class="race-history-row"><strong>${esc(row.raceDate)} · ${esc(row.goal.toUpperCase())}</strong><span>${row.horizon} days before race · ${formatDuration(row.timeMinutes)} forecast · ${row.actualMinutes==null?'Result pending':formatDuration(row.actualMinutes)+' actual, '+num(Math.abs(row.timeMinutes-row.actualMinutes))+' min error'}</span></div>`).join('')}</section>`;
 }
-function showFitnessDetails(){const f=fitnessFor(state,today),p=trainingPaces(state,today),forecast=forecastFor(state,today);openModal(`${modalHeading('TRANSPARENT PREDICTIONS','From performance to a pace you can trace',f.reason)}<p>Race VDOT = oxygen cost at race speed ÷ sustainable fraction for race duration. The inverse estimates an equivalent finish time at another distance. Training zones solve the same oxygen-cost equation at published intensity ranges; these are an app approximation, not licensed V.O2 tables.</p><p>Only confirmed road race/time-trial results update race fitness. Comparable steady runs and RPE can mildly adjust their own training zone after enough past observations. Normal training never becomes an all-out benchmark automatically.</p><p>Easy-pace-only estimates are provisional. The app does not invent future fitness gains.</p>${raceHistoryMarkup(forecast)} ${forecast.empirical?.used?`<p><strong>Race + volume model</strong> · Held-out runner average error: ${num(forecast.empirical.test.improved.mae)} min; VDOT ${num(forecast.empirical.test.vdot.mae)} min. ${esc(forecast.rangeLabel)}.</p>`:''}<details><summary>Evidence and calibration report</summary><pre class="fitness-report">${esc(JSON.stringify({fitness:f,adjustment:p.adjustment,forecast},null,2))}</pre></details><p><a href="https://vdoto2.com/calculator" target="_blank" rel="noopener noreferrer">Official V.O2 calculator</a> · <a href="https://support.vdoto2.com/2022/06/getting-to-know-your-pacing-needs/" target="_blank" rel="noopener noreferrer">Training intensities</a></p>`,true);}
+function showFitnessDetails(){const f=fitnessFor(state,today),p=trainingPaces(state,today),forecast=forecastFor(state,today);openModal(`${modalHeading('TRANSPARENT PREDICTIONS','From performance to a pace you can trace',f.reason)}<p>Race VDOT = oxygen cost at race speed ÷ sustainable fraction for race duration. The inverse estimates an equivalent finish time at another distance. Training zones solve the same oxygen-cost equation at published intensity ranges; these are an app approximation, not licensed V.O2 tables.</p><p>Only confirmed road race/time-trial results update race fitness. Comparable steady runs and RPE can mildly adjust their own training zone after enough past observations. Normal training never becomes an all-out benchmark automatically.</p><p>Easy-pace-only estimates are provisional. The app does not invent future fitness gains.</p>${raceHistoryMarkup(forecast)} ${forecast.empirical?.used&&forecast.empirical.test?`<p><strong>${forecast.empirical.method==='constant'?'Population fallback':'Race + volume model'}</strong> · Held-out runner average error: ${num(forecast.empirical.test.improved.mae)} min; VDOT ${num(forecast.empirical.test.vdot.mae)} min. ${esc(forecast.rangeLabel)}.</p>`:''}<details><summary>Evidence and calibration report</summary><pre class="fitness-report">${esc(JSON.stringify({fitness:f,adjustment:p.adjustment,forecast},null,2))}</pre></details><p><a href="https://vdoto2.com/calculator" target="_blank" rel="noopener noreferrer">Official V.O2 calculator</a> · <a href="https://support.vdoto2.com/2022/06/getting-to-know-your-pacing-needs/" target="_blank" rel="noopener noreferrer">Training intensities</a></p>`,true);}

@@ -33,7 +33,7 @@ export function validateRaceSnapshots(rows) {
         !Number.isFinite(row.distanceKm) || row.distanceKm <= 0 ||
         !Number.isFinite(row.baselineMinutes) || row.baselineMinutes <= 0 ||
         (row.personalMinutes !== null && (!Number.isFinite(row.personalMinutes) || row.personalMinutes <= 0)) ||
-        !['vdot','race-volume-residual-1'].includes(row.baselineMethod) || typeof row.comparable !== 'boolean') return 'Invalid saved race forecast.';
+        !['vdot','race-volume-residual-1','race-volume-residual-2:volume','race-volume-residual-2:constant','race-volume-residual-2:constant-low-volume','race-volume-residual-2:volume-cap'].includes(row.baselineMethod) || typeof row.comparable !== 'boolean') return 'Invalid saved race forecast.';
     const id = [row.raceDate,row.goal,row.horizon].join(':');
     if (seen.has(id)) return 'Duplicate saved race forecast.';
     seen.add(id);

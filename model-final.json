@@ -33,6 +33,30 @@
     "trainPairs": 366,
     "trainRunners": 266,
     "enabled": true,
+    "constantFallback": {
+      "basis": "constant",
+      "alpha": 0,
+      "means": [],
+      "scales": [],
+      "coefficients": [],
+      "intercept": 0.015083380553782447,
+      "correctionBounds": [
+        0.85,
+        1.6
+      ],
+      "validationMAE": 6.21535233657674,
+      "intervalRatio": [
+        0.9368849530483523,
+        1.0919925096801648
+      ],
+      "test": {
+        "mae": 6.620928109290035,
+        "rmse": 9.491766915671828,
+        "bias": -0.7888531916009788,
+        "mape": 5.5638628360498394,
+        "runners": 254
+      }
+    },
     "intervalRatio": [
       0.941946831061124,
       1.0895997815244414
@@ -66,6 +90,30 @@
     "trainPairs": 474,
     "trainRunners": 307,
     "enabled": true,
+    "constantFallback": {
+      "basis": "constant",
+      "alpha": 0,
+      "means": [],
+      "scales": [],
+      "coefficients": [],
+      "intercept": 0.06888186422672535,
+      "correctionBounds": [
+        0.85,
+        1.6
+      ],
+      "validationMAE": 13.148539371989122,
+      "intervalRatio": [
+        0.9287373232829211,
+        1.0780156529440306
+      ],
+      "test": {
+        "mae": 12.691658882080482,
+        "rmse": 18.871376955175144,
+        "bias": -0.6617361444790342,
+        "mape": 5.470013624941232,
+        "runners": 307
+      }
+    },
     "intervalRatio": [
       0.9285884148999235,
       1.0706764049660407

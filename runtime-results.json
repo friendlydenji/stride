@@ -2,13 +2,13 @@
   "hm": {
     "baseMAE": 6.922221379710205,
     "improvedMAE": 6.350911497435113,
-    "fallbacks": 0,
+    "constantMAE": 6.620928109290033,
     "n": 338
   },
   "fm": {
     "baseMAE": 17.980090952413992,
     "improvedMAE": 12.073199197837454,
-    "fallbacks": 0,
+    "constantMAE": 12.691658882080478,
     "n": 462
   }
 }

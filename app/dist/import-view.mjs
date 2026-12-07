@@ -1,6 +1,6 @@
-import {SPORTS, ROLES} from './activity-role.mjs?v=0.10.0';
-import {ASSESSMENTS} from './review-model.mjs?v=0.10.0';
-import {esc, field, select} from './form-fields.mjs?v=0.10.0';
+import {SPORTS, ROLES} from './activity-role.mjs?v=0.10.1';
+import {ASSESSMENTS} from './review-model.mjs?v=0.10.1';
+import {esc, field, select} from './form-fields.mjs?v=0.10.1';
 
 export function importActivityForm({a,planned,key,feedback,duplicate,defaultTime}) {
  return `<form data-form="import-activity"><div class="form-grid">

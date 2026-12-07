@@ -71,7 +71,20 @@
       "baselineValidationMAE": 6.434933880613865,
       "trainPairs": 366,
       "trainRunners": 266,
-      "enabled": true
+      "enabled": true,
+      "constantFallback": {
+        "basis": "constant",
+        "alpha": 0,
+        "means": [],
+        "scales": [],
+        "coefficients": [],
+        "intercept": 0.015083380553782447,
+        "correctionBounds": [
+          0.85,
+          1.6
+        ],
+        "validationMAE": 6.21535233657674
+      }
     }
   },
   "fm": {
@@ -140,7 +153,20 @@
       "baselineValidationMAE": 17.989987343166085,
       "trainPairs": 474,
       "trainRunners": 307,
-      "enabled": true
+      "enabled": true,
+      "constantFallback": {
+        "basis": "constant",
+        "alpha": 0,
+        "means": [],
+        "scales": [],
+        "coefficients": [],
+        "intercept": 0.06888186422672535,
+        "correctionBounds": [
+          0.85,
+          1.6
+        ],
+        "validationMAE": 13.148539371989122
+      }
     }
   }
 }

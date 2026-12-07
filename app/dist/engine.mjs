@@ -1,11 +1,11 @@
-import {validateRaceSnapshots} from './race-snapshots.mjs?v=0.10.0';
-import {buildProgram,validProgram,PROGRAM_VERSION,PROGRAM_EXERCISES,strengthItems,strengthMinutes,planWeeks,planDays,validatePlan} from './program.mjs?v=0.10.0';
-import {overlayProgression,executable,validExerciseLog,LADDERS} from './progression.mjs?v=0.10.0';
-import {personalDecision,targetEffort} from './response-model.mjs?v=0.10.0';
-import {activityEntries,activitiesOn,activityForSession,isManual} from './records.mjs?v=0.10.0';
-import {validateSchedule} from './calendar-plan.mjs?v=0.10.0';
-import {trainingPaces} from './vdot.mjs?v=0.10.0';
-import {reconcileActivity} from './activity-role.mjs?v=0.10.0';
+import {validateRaceSnapshots} from './race-snapshots.mjs?v=0.10.1';
+import {buildProgram,validProgram,PROGRAM_VERSION,PROGRAM_EXERCISES,strengthItems,strengthMinutes,planWeeks,planDays,validatePlan} from './program.mjs?v=0.10.1';
+import {overlayProgression,executable,validExerciseLog,LADDERS} from './progression.mjs?v=0.10.1';
+import {personalDecision,targetEffort} from './response-model.mjs?v=0.10.1';
+import {activityEntries,activitiesOn,activityForSession,isManual} from './records.mjs?v=0.10.1';
+import {validateSchedule} from './calendar-plan.mjs?v=0.10.1';
+import {trainingPaces} from './vdot.mjs?v=0.10.1';
+import {reconcileActivity} from './activity-role.mjs?v=0.10.1';
 // Conservative planning heuristics; not a diagnostic or rehabilitation model.
 export const DAY = 86400000;
 export const keyDate = (date = new Date()) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh', year: 'numeric', month: '2-digit', day: '2-digit' }).format(date);

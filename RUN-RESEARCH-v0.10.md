@@ -8,7 +8,7 @@ python3 evaluate.py --input runs/my-survey-fit --out runs/my-survey-test
 python3 evaluate.py --out runs/my-locked-baseline-test
 ```
 
-Each output directory must be new. Train verifies both the author workbook and its extracted CSV before fitting. Evaluate reads pairs and locked coefficients only. Calibration for the interval uses validation group 2 and the metrics use test group 3. The run manifest records input SHA-256 values, package versions, filters and runner split. The holdout metrics from `runs/v0.10-baseline-a` and `runs/v0.10-baseline-b` reproduced the original `test-results.json` byte for byte. The lock file stayed unchanged. Dataset provenance and attribution are in `README.md` and `dataset-provenance.json`.
+Each output directory must be new. Train verifies both the author workbook and its extracted CSV before fitting. Evaluate reads pairs and locked coefficients only. Calibration for the interval uses validation group 2 and the metrics use test group 3. The run manifest records input SHA-256 values, package versions, filters and runner split. Historical run manifests remain in `runs/`. Duplicate artifacts were removed. The root reference report also includes Riegel and the locked constant; the existing VDOT and race-plus-volume scores reproduced. Dataset provenance and attribution are in `README.md` and `dataset-provenance.json`.
 
 ## Prospective evidence
 

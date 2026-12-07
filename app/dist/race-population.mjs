@@ -1,5 +1,5 @@
 // Fitted using author-released raw race times. Group1 fit, group2 selection/range, group3 test.
-export const RACE_MODEL_VERSION='race-volume-residual-1';
+export const RACE_MODEL_VERSION='race-volume-residual-2';
 export const RACE_MODELS={
   "hm": {
     "basis": "interaction",
@@ -76,7 +76,31 @@ export const RACE_MODELS={
       ]
     },
     "source": "Vickers & Vertosick 2016, DOI 10.1186/s13102-016-0052-y",
-    "scope": "Cross-distance equivalence from self-reported race results and weekly mileage; survey has no race dates or per-run training pace."
+    "scope": "Cross-distance equivalence from self-reported race results and weekly mileage; survey has no race dates or per-run training pace.",
+    "constantFallback": {
+      "basis": "constant",
+      "alpha": 0,
+      "means": [],
+      "scales": [],
+      "coefficients": [],
+      "intercept": 0.015083380553782447,
+      "correctionBounds": [
+        0.85,
+        1.6
+      ],
+      "validationMAE": 6.21535233657674,
+      "intervalRatio": [
+        0.9368849530483523,
+        1.0919925096801648
+      ],
+      "test": {
+        "mae": 6.620928109290035,
+        "rmse": 9.491766915671828,
+        "bias": -0.7888531916009788,
+        "mape": 5.5638628360498394,
+        "runners": 254
+      }
+    }
   },
   "fm": {
     "basis": "linear",
@@ -147,17 +171,81 @@ export const RACE_MODELS={
       ]
     },
     "source": "Vickers & Vertosick 2016, DOI 10.1186/s13102-016-0052-y",
-    "scope": "Cross-distance equivalence from self-reported race results and weekly mileage; survey has no race dates or per-run training pace."
+    "scope": "Cross-distance equivalence from self-reported race results and weekly mileage; survey has no race dates or per-run training pace.",
+    "constantFallback": {
+      "basis": "constant",
+      "alpha": 0,
+      "means": [],
+      "scales": [],
+      "coefficients": [],
+      "intercept": 0.06888186422672535,
+      "correctionBounds": [
+        0.85,
+        1.6
+      ],
+      "validationMAE": 13.148539371989122,
+      "intervalRatio": [
+        0.9287373232829211,
+        1.0780156529440306
+      ],
+      "test": {
+        "mae": 12.691658882080482,
+        "rmse": 18.871376955175144,
+        "bias": -0.6617361444790342,
+        "mape": 5.470013624941232,
+        "runners": 307
+      }
+    }
   }
 };
-export function empiricalRacePrediction({goal,sourceKm,sourceMinutes,weeklyKm,rawMinutes,provisional=false}){
- const m=RACE_MODELS[goal],fallback=reason=>({applied:false,timeMinutes:rawMinutes,factor:1,reason,version:RACE_MODEL_VERSION});
- if(!m||!m.enabled)return fallback('No validated population correction for this distance.');
- if(provisional)return fallback('A recent confirmed race or time trial is needed for the empirical model.');
- if(![sourceKm,sourceMinutes,weeklyKm,rawMinutes].every(Number.isFinite)||sourceMinutes<=0||rawMinutes<=0)return fallback('Missing benchmark or weekly volume; retaining race equivalence.');
- const pace=sourceMinutes/sourceKm,d=m.domain;
- if(sourceKm<d.sourceKm[0]||sourceKm>d.sourceKm[1]+.001||pace<d.sourcePace[0]||pace>d.sourcePace[1]||weeklyKm<d.weeklyKm[0]||weeklyKm>d.weeklyKm[1])return fallback('Benchmark or weekly volume is outside the validated input range; retaining race equivalence.');
- const a=Math.log(sourceKm/10),b=Math.log(pace/5),c=Math.log((weeklyKm+10)/50),features=m.basis==='constant'?[]:m.basis==='linear'?[a,b,c]:[a,b,c,a*c,b*c];
- const z=m.intercept+features.reduce((s,v,i)=>s+m.coefficients[i]*(v-m.means[i])/m.scales[i],0),factor=Math.max(m.correctionBounds[0],Math.min(m.correctionBounds[1],Math.exp(z))),timeMinutes=rawMinutes*factor;
- return {applied:true,timeMinutes,factor,rangeMinutes:m.intervalRatio.map(r=>r*timeMinutes),version:RACE_MODEL_VERSION,method:'Race + weekly-volume model',source:m.source,test:m.test,domain:m.domain,reason:'A population model fitted to recreational race results adjusts pure race equivalence using weekly running volume. This estimates current cross-distance performance, not a guaranteed training outcome.'};
+function correction(model, values) {
+ const logFactor = model.intercept + values.reduce((sum,value,index) =>
+  sum + model.coefficients[index]*(value-model.means[index])/model.scales[index], 0);
+ return Math.max(model.correctionBounds[0], Math.min(model.correctionBounds[1], Math.exp(logFactor)));
+}
+
+export function empiricalRacePrediction({goal,sourceKm,sourceMinutes,weeklyKm,rawMinutes,provisional=false}) {
+ const model = Object.hasOwn(RACE_MODELS,goal) ? RACE_MODELS[goal] : null;
+ const unavailable = reason => ({applied:false,timeMinutes:rawMinutes,factor:1,reason,version:RACE_MODEL_VERSION});
+ if (!model?.enabled) return unavailable('No validated population correction for this distance.');
+ if (provisional || ![sourceKm,sourceMinutes,rawMinutes].every(Number.isFinite) || sourceMinutes<=0 || rawMinutes<=0) {
+  return unavailable('A recent confirmed race or time trial is needed for the empirical model.');
+ }
+ const pace = sourceMinutes/sourceKm;
+ const domain = model.domain;
+ if (sourceKm < domain.sourceKm[0] || sourceKm > domain.sourceKm[1]+.001 || pace < domain.sourcePace[0] || pace > domain.sourcePace[1]) {
+  return unavailable('The benchmark is outside the validated range.');
+ }
+
+ const constant = model.constantFallback;
+ const [minKm,maxKm] = domain.weeklyKm;
+ const known = Number.isFinite(weeklyKm) && weeklyKm >= 0;
+ let factor = correction(constant, []), method = 'constant', usedKm = null;
+ let reason = 'Weekly volume is unavailable. Uses the benchmark and a population correction without mileage.';
+ let interval = constant.intervalRatio;
+ let test = {improved:constant.test,vdot:model.test.vdot,runners:constant.test.runners};
+ if (known) {
+  usedKm = Math.max(minKm,Math.min(maxKm,weeklyKm));
+  const a = Math.log(sourceKm/10), b = Math.log(pace/5), c = Math.log((usedKm+10)/50);
+  const values = model.basis==='linear' ? [a,b,c] : [a,b,c,a*c,b*c];
+  const edge = correction(model,values);
+  if (weeklyKm < minKm) {
+   // Move toward the constant only when doing so cannot be faster than the boundary estimate.
+   factor = edge + (1-weeklyKm/minKm)*Math.max(0, factor-edge);
+   method = 'constant-low-volume';
+   interval = null;
+   test = null;
+   reason = 'Weekly volume is below the study range. The fallback cannot predict a faster time than the lower-volume boundary.';
+  } else {
+   factor = edge;
+   method = weeklyKm > maxKm ? 'volume-cap' : 'volume';
+   interval = method==='volume' ? model.intervalRatio : null;
+   test = method==='volume' ? model.test : null;
+   reason = method==='volume-cap' ? 'Weekly volume exceeds the study range. The estimate uses the upper boundary.' : 'Uses a race benchmark and typical weekly running volume.';
+   if (goal==='hm' && weeklyKm>80) reason += ' Few half-marathon runners in the survey trained above 80 km/week.';
+  }
+ }
+ const timeMinutes = rawMinutes*factor;
+ return {applied:true,timeMinutes,factor,rangeMinutes:interval?.map(r=>r*timeMinutes)??null,version:RACE_MODEL_VERSION,
+  method,source:model.source,test,domain,reason,usedKm};
 }

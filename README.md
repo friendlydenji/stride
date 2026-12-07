@@ -1,4 +1,4 @@
-# Stride v0.9 — real race data and improved forecasts
+# Stride v0.10.1 — training planner and race forecasts
 
 ## User request and resulting implementation
 
@@ -33,15 +33,27 @@ The actual browser JavaScript predictor was run against every held-out pair by `
 
 ## Application behavior
 
-Population correction requires a recent confirmed race/time trial in its input domain: source distance 5–16.09 km for HM, 5–21.0975 km for FM; source pace 2.5–10 min/km; weekly running volume 8.04672–160 km. Incomplete activity logs use explicit current profile weekly volume. A fully accounted-for prior 28-day history can supply logged weekly volume. Future and Strava API-origin records are excluded from learning. Missing/stale/easy-only/out-of-domain input falls back explicitly to VDOT. 5K/10K behavior is unchanged. Parameters and aggregate evidence ship with the app, not raw respondent data.
+Stride is a local-first running and strength planner with a calendar, activity journal, and HM/FM race-equivalence estimates. The application is in `app/`; the root Python scripts train and evaluate the population model.
+
+A recent confirmed race in the supported distance and pace range is required for a population correction. With missing weekly mileage, the app uses a distance-specific constant fitted in group 1. For volume below 8.05 km/week, it starts at the low-volume boundary and allows only a slower adjustment toward the constant. Above 160 km/week, it uses the upper boundary. Boundary estimates have illustrative ranges. HM estimates above 80 km/week note sparse survey coverage. Logged volume is the median of at least eight complete weeks among the last twelve; otherwise the app uses the profile's typical mileage.
+
+| Model | HM MAE | HM MAPE | FM MAE | FM MAPE |
+|---|---:|---:|---:|---:|
+| VDOT | 6.92 min | 5.78% | 17.98 min | 7.52% |
+| Riegel (1.07) | 6.55 min | 5.48% | 15.74 min | 6.58% |
+| Constant correction | 6.62 min | 5.56% | 12.69 min | 5.47% |
+| Race + volume | 6.35 min | 5.30% | 12.07 min | 5.19% |
+
+MAPE averages the absolute error as a percentage of the actual finish time. All four rows use the same runner-weighted survey pairs in group 3. The [original paper](https://doi.org/10.1186/s13102-016-0052-y) used Riegel with exponent 1.07 and selected the longest shorter race. Here all compared models use the same per-pair shorter race, so the table is not a reproduction of the paper’s original metrics.
 
 ## Reproduce
 
 Tested with Python 3, numpy 2.2.6, pandas 2.3.3, scipy 1.15.3, scikit-learn 1.7.2 and Node 24. The supplied CSV avoids an Excel reader dependency. From this folder:
 
 ```sh
-python3 train.py
-python3 evaluate.py
+python3 train.py --out runs/my-survey-fit
+python3 evaluate.py --input runs/my-survey-fit --out runs/my-survey-test
+python3 compare_candidates.py
 node verify-runtime.mjs
 cd app
 node --test test/*.test.mjs
@@ -51,9 +63,17 @@ node scripts/build-worker.mjs
 node scripts/smoke-worker.mjs
 ```
 
-`evaluate.py` imports `train.py`, which deterministically reruns group 1/2 fitting before evaluation; it never fits on group 3. `model-final.json` is the selected fitted model plus validation-derived intervals. Do not use group 3 repeatedly to select new variants. A future revision needs a new external or prospective test set.
+`evaluate.py` reads locked parameters, uses group 2 to calibrate intervals and scores group 3 without fitting. Each run requires a new output directory. See [the research runbook](RUN-RESEARCH-v0.10.md). `model-final.json` is the selected fitted model plus validation-derived intervals. Do not use group 3 repeatedly to select new variants. A future revision needs a new external or prospective test set.
 
 The research ZIP contains data, scripts and results. Runtime verification additionally needs the sibling `app/` from the delivered app-source ZIP. `patch_vdot.py` / `finalize-app.py` are implementation history helpers and are not required for reproduction; do not rerun them on an already updated checkout.
+
+## Candidate experiments
+
+Five-fold cross-validation grouped by runner on groups 1+2, with ridge alpha fixed at 10, gave FM MAE 12.47 min for volume only vs 12.43 min for the linear model. HM linear scored 6.17 min vs 6.08 min with interactions. About 7.7% of eligible HM and 28.8% of eligible FM runners in these development groups reported over 80 km/week.
+
+On the same runners with two shorter results, adding a two-distance Riegel exponent changed FM MAE from 10.59 to 10.48 min (335 runners) and HM from 5.64 to 5.71 min (190). The survey has no race dates, so these are cross-distance comparisons. Simplified, two-race and personal pooling candidates need independent or prospective validation before replacing production models. `compare_pooling.py` accepts a consented JSON array of matched forecasts and actuals with `runnerId`, `raceDate`, `createdDate`, `goal`, `baselineMethod`, `baselineMinutes`, `actualMinutes` and `comparable` fields. Run it on data with verified result availability. No such matched longitudinal data is included.
+
+The survey data license and attribution are in [DATA-LICENSE.md](DATA-LICENSE.md).
 
 ## Remaining limits
 

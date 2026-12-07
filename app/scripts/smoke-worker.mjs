@@ -8,7 +8,7 @@ assert.equal(home.status,200);
 assert.ok((await home.text()).includes('app.mjs?v='+version));
 const model=await get('/race-population.mjs?v='+version);
 assert.match(model.headers.get('Content-Type'),/javascript/);
-assert.match(await model.text(),/race-volume-residual-1/);
+assert.match(await model.text(),/race-volume-residual-2/);
 assert.match(await (await get('/app.mjs?v='+version)).text(),/Race \+ volume model/);
 assert.ok((await (await get('/sw.js')).text()).includes('stride-shell-'+version));
 assert.equal((await get('/server/strava.mjs')).status,404);

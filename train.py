@@ -58,6 +58,8 @@ def main():
         x=features(r,basis);z=inter+sum(c*(v-m)/s for c,v,m,s in zip(coef,x,means,scales));return r['base']*np.clip(math.exp(z),.85,1.6)
        err=score(val,[predict(r) for r in val]);candidates.append((err,model))
      best=min(candidates,key=lambda p:p[0]);baseline=score(val,[r['base'] for r in val]);model=best[1];model['validationMAE']=best[0];model['baselineValidationMAE']=baseline;model['trainPairs']=len(train);model['trainRunners']=len(set(r['id'] for r in train));model['enabled']=best[0]<baseline*.95
+     constant_error, constant = next((error, fit) for error, fit in candidates if fit['basis'] == 'constant')
+     model['constantFallback'] = {**constant, 'validationMAE': constant_error}
      models[goal]=model;validation[goal]={'baseline':baseline,'candidates':[{'mae':a,'basis':b['basis'],'alpha':b['alpha']} for a,b in candidates],'selected':model}
     json.dump(models,(out / 'model-locked.json').open('w'),indent=2);json.dump(validation,(out / 'validation.json').open('w'),indent=2)
     print('Pairs',len(rows),'runners',len(set(r['id'] for r in rows)))

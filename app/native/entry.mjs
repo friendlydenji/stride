@@ -1,5 +1,5 @@
 import {Preferences} from '@capacitor/preferences';
-import {STORAGE_KEY} from '../dist/journal-storage.mjs?v=0.10.0';
+import {STORAGE_KEY} from '../dist/journal-storage.mjs?v=0.10.1';
 
 let raw, readFailed = false;
 try {
@@ -18,4 +18,4 @@ window.StrideNativeStorage = {
   },
 };
 
-await import('../dist/app.mjs?v=0.10.0');
+await import('../dist/app.mjs?v=0.10.1');
