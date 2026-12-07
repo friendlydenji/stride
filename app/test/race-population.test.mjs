@@ -68,3 +68,34 @@ test('frozen predictions must beat the baseline that would be replaced across si
  rows[0].personalMinutes=100;
  assert.equal(raceEvidence(rows,results,match).passed,false);
 });
+
+test('HM stops showing an interval at 100 km/week',()=>{
+ const s=fixture('hm',99.9);
+ assert.ok(forecastFor(s,date).rangeMinutes);
+ s.profile.weeklyKm=100;
+ const f=forecastFor(s,date);
+ assert.ok(f.timeMinutes>0);
+ assert.equal(f.rangeMinutes,null);
+ assert.equal(f.empirical.rangeMinutes,null);
+});
+
+test('three distinct races can qualify across horizons and volume variants within one version',async()=>{
+ const {raceEvidence,validateRaceSnapshots}=await import('../dist/race-snapshots.mjs');
+ const rows=[4,9,14].map((horizon,i)=>{
+  const raceDate=`2026-03-${String(16+i).padStart(2,'0')}`;
+  const createdDate=new Date(Date.parse(raceDate)-horizon*86400000).toISOString().slice(0,10);
+  return {createdDate,raceDate,goal:'hm',distanceKm:21.0975,horizon,comparable:true,personalMinutes:116,
+   baselineMinutes:120,baselineMethod:i===0?'race-volume-residual-2:volume':'race-volume-residual-2',
+   ...(i===0?{}:{baselineVariant:'constant'})};
+ });
+ assert.equal(validateRaceSnapshots(rows),null);
+ const results=rows.map(row=>({date:row.raceDate,distanceKm:row.distanceKm,timeMinutes:116}));
+ const options={date:'2026-04-01',goal:'hm',baselineMethod:'race-volume-residual-2'};
+ assert.equal(raceEvidence(rows.slice(1),results,options).passed,false);
+ assert.equal(raceEvidence(rows,results,options).passed,true);
+ const duplicate={...rows[0],horizon:7,createdDate:'2026-03-09',personalMinutes:115};
+ const evidence=raceEvidence([...rows,duplicate],results,options);
+ assert.equal(evidence.races,3);
+ assert.equal(evidence.rows[0].personalError,1);
+ assert.equal(raceEvidence(rows,results,{...options,baselineMethod:'race-volume-residual-1'}).races,0);
+});

@@ -1,11 +1,11 @@
-import {validateRaceSnapshots} from './race-snapshots.mjs?v=0.10.1';
-import {buildProgram,validProgram,PROGRAM_VERSION,PROGRAM_EXERCISES,strengthItems,strengthMinutes,planWeeks,planDays,validatePlan} from './program.mjs?v=0.10.1';
-import {overlayProgression,executable,validExerciseLog,LADDERS} from './progression.mjs?v=0.10.1';
-import {personalDecision,targetEffort} from './response-model.mjs?v=0.10.1';
-import {activityEntries,activitiesOn,activityForSession,isManual} from './records.mjs?v=0.10.1';
-import {validateSchedule} from './calendar-plan.mjs?v=0.10.1';
-import {trainingPaces} from './vdot.mjs?v=0.10.1';
-import {reconcileActivity} from './activity-role.mjs?v=0.10.1';
+import {validateRaceSnapshots} from './race-snapshots.mjs?v=0.10.2';
+import {buildProgram,validProgram,PROGRAM_VERSION,PROGRAM_EXERCISES,strengthItems,strengthMinutes,planWeeks,planDays,validatePlan} from './program.mjs?v=0.10.2';
+import {overlayProgression,executable,validExerciseLog,LADDERS} from './progression.mjs?v=0.10.2';
+import {personalDecision,targetEffort} from './response-model.mjs?v=0.10.2';
+import {activityEntries,activitiesOn,activityForSession,isManual} from './records.mjs?v=0.10.2';
+import {validateSchedule} from './calendar-plan.mjs?v=0.10.2';
+import {trainingPaces} from './vdot.mjs?v=0.10.2';
+import {reconcileActivity} from './activity-role.mjs?v=0.10.2';
 // Conservative planning heuristics; not a diagnostic or rehabilitation model.
 export const DAY = 86400000;
 export const keyDate = (date = new Date()) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh', year: 'numeric', month: '2-digit', day: '2-digit' }).format(date);
@@ -345,7 +345,7 @@ export function validateBackup(data){
   const p=data.profile;
   if(data.learning!=null&&(!record(data.learning)||typeof data.learning.enabled!=='boolean'))return 'Invalid personal-model settings.';
   if(data.program&&!validProgram(data.program))return 'The saved baseline plan is altered or invalid.';
-  if(![false,true].includes(p.kneeHold)||!validTime(p.time)||!['new','regular'].includes(p.experience)||!Number.isInteger(p.weeklyRuns)||p.weeklyRuns<(p.plan?.goal==='strength'?0:1)||p.weeklyRuns>7||!between(p.weeklyKm,0,200)||validateSchedule(p,data.start)||validatePlan(p))return 'Invalid profile data in the backup.';
+  if(![false,true].includes(p.kneeHold)||!validTime(p.time)||!['new','regular'].includes(p.experience)||!Number.isInteger(p.weeklyRuns)||p.weeklyRuns<(p.plan?.goal==='strength'?0:1)||p.weeklyRuns>7||(p.weeklyKm!=null&&!between(p.weeklyKm,0,200))||validateSchedule(p,data.start)||validatePlan(p))return 'Invalid profile data in the backup.';
   for(const [key,min,max] of [['height',100,230],['weight',25,250],['pace',3,20]])if(!(p[key]===null&&!data.onboarded)&&!between(p[key],min,max))return 'Invalid profile measurements.';
   for(const k of ['checkins','logs','skips','moves','times','reviews'])if(!record(data[k])||Object.keys(data[k]).length>10000)return 'Invalid history data.';
   for(const [d,l] of Object.entries(data.logs))if(!validDate(d)||!record(l))return 'Invalid activity log.';

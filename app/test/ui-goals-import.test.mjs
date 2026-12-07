@@ -42,4 +42,8 @@ test('English goal setup, variable plan export and local activity review preserv
  s=state();assert.equal(s.logs[current].origin,'user_file');assert.equal(s.logs[current].importFingerprint,fingerprint);assert.equal(s.logs[current].importedActivity.fingerprint,fingerprint);assert.equal(JSON.stringify(s.logs[current].workoutTarget),targetSnapshot);assert.equal(s.logs[current].benchmark,true);assert.equal(s.logs[current].elapsedMinutes,31);assert.equal(s.logs[current].revisions.length,1);assert.equal(validateBackup(s),null);assert.equal(networkCalls,0);assert.match(renderedPreview,/&lt;img src=x onerror=alert\(1\)&gt;/);assert.ok(!renderedPreview.includes('<img src=x onerror=alert(1)>'));assert.ok(!/[ăâđêôơưĂÂĐÊÔƠƯ]/.test(renderedProgram),'built-in program copy must be English');
  assert.equal(submit('profile',{...profile,goal:'fm',weeks:'4',weeklyKm:'5'}),'');assert.match(app.innerHTML,/Foundation required/);assert.match(app.innerHTML,/At least|base|weeks/i);assert.match(app.innerHTML,/4 WEEKS/);
  assert.equal(submit('profile',{...profile,goal:'fm',weeks:'20',weeklyKm:'40'}),'');await click('fitness-details');assert.match(modal.innerHTML,/Race \+ volume model/);assert.match(modal.innerHTML,/12.1 min/);
+ assert.equal(submit('profile',{...profile,goal:'fm',weeks:'20',weeklyKm:''}),'');
+ assert.equal(JSON.parse(storage.get('stride-training-v2')).profile.weeklyKm,null);
+ await click('fitness-details');
+ assert.match(modal.innerHTML,/Population fallback/);
 });

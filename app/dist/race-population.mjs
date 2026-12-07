@@ -239,10 +239,11 @@ export function empiricalRacePrediction({goal,sourceKm,sourceMinutes,weeklyKm,ra
   } else {
    factor = edge;
    method = weeklyKm > maxKm ? 'volume-cap' : 'volume';
-   interval = method==='volume' ? model.intervalRatio : null;
+   interval = method==='volume' && !(goal==='hm' && weeklyKm>=100) ? model.intervalRatio : null;
    test = method==='volume' ? model.test : null;
    reason = method==='volume-cap' ? 'Weekly volume exceeds the study range. The estimate uses the upper boundary.' : 'Uses a race benchmark and typical weekly running volume.';
    if (goal==='hm' && weeklyKm>80) reason += ' Few half-marathon runners in the survey trained above 80 km/week.';
+   if (goal==='hm' && weeklyKm>=100) reason += ' No prediction range is shown at this volume.';
   }
  }
  const timeMinutes = rawMinutes*factor;

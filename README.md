@@ -1,10 +1,6 @@
-# Stride v0.10.1 — training planner and race forecasts
+# Stride v0.10.2 — training planner and race forecasts
 
-## User request and resulting implementation
-
-Find more real running/race datasets, compare predictions with outcomes, and improve the application rather than stopping at an error report. The original v0.8.1 checkout and restore archive are preserved. Work is in the separate `app/` checkout.
-
-The deployed predictor now has a fitted population correction on top of VDOT race equivalence. It uses shorter-race distance and pace plus current weekly running volume. Half-marathon and marathon have separate models. Marathon training pace uses the same corrected estimate. Easy/threshold/interval/repetition retain benchmark VDOT. No gains are invented from the selected plan duration. Existing validated personal conversion takes priority; it is not multiplied by the population correction.
+Stride is a local-first training planner for running and strength. It uses a confirmed race result and typical training mileage to estimate half-marathon and marathon performance. The application is in `app/`. The root Python scripts reproduce the survey model, compare candidates and check the JavaScript implementation.
 
 ## Author-provided dataset
 
@@ -29,13 +25,11 @@ Author group 1 fits coefficients and standardization; group 2 selects constant/l
 
 MAE means average absolute finish-time error; bias below zero means predictions were too fast. Each runner contributes equally. The cohorts are disjoint, giving 561 distinct held-out runners. Paired runner bootstrap (5,000 resamples, seed 20261127) 95% intervals for absolute-error reduction: HM 0.240–0.891 min; FM 4.564–7.237 min. Validation-derived nominal 80% ranges cover 75.8% HM / 78.8% FM test outcomes, so they are labeled empirical ranges rather than guaranteed individual confidence intervals. Full values: `test-results.json`; all 800 held-out predictions: `heldout-predictions.csv`.
 
-The actual browser JavaScript predictor was run against every held-out pair by `verify-runtime.mjs`. `runtime-results.json` matches Python's MAE for both distances, with zero domain fallbacks.
+The actual browser JavaScript predictor was run against every held-out pair by `verify-runtime.mjs`. `runtime-results.json` matches Python's MAE for both distances for VDOT, volume and the missing-mileage correction.
 
 ## Application behavior
 
-Stride is a local-first running and strength planner with a calendar, activity journal, and HM/FM race-equivalence estimates. The application is in `app/`; the root Python scripts train and evaluate the population model.
-
-A recent confirmed race in the supported distance and pace range is required for a population correction. With missing weekly mileage, the app uses a distance-specific constant fitted in group 1. For volume below 8.05 km/week, it starts at the low-volume boundary and allows only a slower adjustment toward the constant. Above 160 km/week, it uses the upper boundary. Boundary estimates have illustrative ranges. HM estimates above 80 km/week note sparse survey coverage. Logged volume is the median of at least eight complete weeks among the last twelve; otherwise the app uses the profile's typical mileage.
+A recent confirmed race in the supported distance and pace range is required for a population correction. With missing weekly mileage, the app uses a distance-specific constant fitted in group 1. For volume below 8.05 km/week, the estimate cannot be faster than the lower boundary of the volume model. For 10K in 50:00, the forecast at 5 km/week equals the boundary estimate. Above 160 km/week, it uses the upper boundary. Boundary estimates have illustrative ranges. HM estimates above 80 km/week note sparse survey coverage. At 100 km/week or higher, the app shows the point estimate without an interval. Logged volume is the median of at least eight complete weeks among the last twelve; otherwise the app uses the profile’s typical mileage. Leave that input blank if unknown.
 
 | Model | HM MAE | HM MAPE | FM MAE | FM MAPE |
 |---|---:|---:|---:|---:|
@@ -65,13 +59,20 @@ node scripts/smoke-worker.mjs
 
 `evaluate.py` reads locked parameters, uses group 2 to calibrate intervals and scores group 3 without fitting. Each run requires a new output directory. See [the research runbook](RUN-RESEARCH-v0.10.md). `model-final.json` is the selected fitted model plus validation-derived intervals. Do not use group 3 repeatedly to select new variants. A future revision needs a new external or prospective test set.
 
-The research ZIP contains data, scripts and results. Runtime verification additionally needs the sibling `app/` from the delivered app-source ZIP. `patch_vdot.py` / `finalize-app.py` are implementation history helpers and are not required for reproduction; do not rerun them on an already updated checkout.
-
 ## Candidate experiments
 
-Five-fold cross-validation grouped by runner on groups 1+2, with ridge alpha fixed at 10, gave FM MAE 12.47 min for volume only vs 12.43 min for the linear model. HM linear scored 6.17 min vs 6.08 min with interactions. About 7.7% of eligible HM and 28.8% of eligible FM runners in these development groups reported over 80 km/week.
+Repeated five-fold cross-validation uses groups 1+2 only, with 20 deterministic runner-ID assignments and ridge alpha 10. Values are mean ± sample SD of run-level MAE in minutes. The paired differences use the same folds.
 
-On the same runners with two shorter results, adding a two-distance Riegel exponent changed FM MAE from 10.59 to 10.48 min (335 runners) and HM from 5.64 to 5.71 min (190). The survey has no race dates, so these are cross-distance comparisons. Simplified, two-race and personal pooling candidates need independent or prospective validation before replacing production models. `compare_pooling.py` accepts a consented JSON array of matched forecasts and actuals with `runnerId`, `raceDate`, `createdDate`, `goal`, `baselineMethod`, `baselineMinutes`, `actualMinutes` and `comparable` fields. Run it on data with verified result availability. No such matched longitudinal data is included.
+| Comparison | Candidate | Reference | Paired difference |
+|---|---:|---:|---:|
+| FM volume only vs linear | 12.473 ± 0.031 | 12.449 ± 0.052 | +0.024 ± 0.044 |
+| HM linear vs interaction | 6.173 ± 0.025 | 6.058 ± 0.029 | +0.115 ± 0.019 |
+| FM two benchmarks vs one, same 335 runners | 10.461 ± 0.116 | 10.577 ± 0.085 | −0.116 ± 0.068 |
+| HM two benchmarks vs one, same 190 runners | 5.336 ± 0.061 | 5.307 ± 0.053 | +0.029 ± 0.046 |
+
+The FM volume-only gap is smaller than its variation across splits. The SD describes sensitivity to splitting and is not a confidence interval. The candidate models still need independent or prospective validation.
+
+Personal validation accepts forecasts saved 1–14 days before a race, takes the closest to seven days per race, and requires three distinct outcomes and more than 5% MAE improvement. Old snapshots with suffixes remain readable. Comparisons group by model version, while new snapshots store the applied mileage variant separately. The experimental `compare_pooling.py` takes matched forecasts and actuals as described in the research runbook. No longitudinal validation cohort is bundled.
 
 The survey data license and attribution are in [DATA-LICENSE.md](DATA-LICENSE.md).
 

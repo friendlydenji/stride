@@ -1,5 +1,5 @@
-import {LADDERS,progressionFor,validExerciseLog} from './progression.mjs?v=0.10.1';
-import {activityEntries} from './records.mjs?v=0.10.1';
+import {LADDERS,progressionFor,validExerciseLog} from './progression.mjs?v=0.10.2';
+import {activityEntries} from './records.mjs?v=0.10.2';
 export const LOCAL_MODEL_VERSION='local-nb-1';
 export const ASSESSMENTS={auto:'Let the analyzer read the note',easy:'Too easy',target:'On target',hard:'Too hard',pain:'Pain reported',schedule:'Changed for scheduling',changed:'Different from plan'};
 const labels=Object.keys(ASSESSMENTS).filter(x=>x!=='auto');

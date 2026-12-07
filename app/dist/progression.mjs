@@ -1,4 +1,4 @@
-import {activityEntries} from './records.mjs?v=0.10.1';
+import {activityEntries} from './records.mjs?v=0.10.2';
 // Training design heuristics. Levels depend on recorded performance, never the calendar.
 export const PROGRESSION_VERSION='double-progression-1';
 const ladder=(group,names,iso=false)=>({group,iso,levels:names.map((name,i)=>({id:String(i),name})),ceiling:iso?40:12,start:iso?15:6});

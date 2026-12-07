@@ -1,4 +1,4 @@
-import {icon} from './icons.mjs?v=0.10.1';
+import {icon} from './icons.mjs?v=0.10.2';
 
 export const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export function field(label,name,value='',attrs='',hint=''){return `<label class="field"><span>${label}</span><input name="${name}" value="${esc(value)}" ${attrs}>${hint?`<small>${hint}</small>`:''}</label>`;}
