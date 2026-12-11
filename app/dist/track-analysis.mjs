@@ -1,7 +1,8 @@
 // Track analysis for imported GPX/TCX activities: stopped / walking / running segments and a session-type guess.
 // Pure and offline. Input points need ms + lat/lon; hr and cadence (steps per minute per foot, or total spm) are optional.
 // Thresholds were tuned on four real recordings (easy, interval, tempo, long) from one runner; see test/track-analysis.test.mjs.
-export const ANALYSIS_VERSION='track-1';
+import {analyzeEffort} from './effort-metrics.mjs?v=0.10.2';
+export const ANALYSIS_VERSION='track-2';
 export const CONFIG={gapSec:10,stopSpeed:.4,walkSpeed:1.7,walkCad:68,surgeRatio:1.3,surgeMinSec:45,surgeJoinSec:20,tempoHrFrac:.92,tempoMinRunMin:15,minPoints:60,minWalkReportSec:15};
 const R=6371000,rad=Math.PI/180;
 const dist=(a,b)=>{const dl=(b.lat-a.lat)*rad,dn=(b.lon-a.lon)*rad,x=Math.sin(dl/2)**2+Math.cos(a.lat*rad)*Math.cos(b.lat*rad)*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.min(1,Math.sqrt(x)));};
@@ -37,7 +38,7 @@ function toSegments(S,kinds,minSec=15){
   return out;
 }
 
-export function analyzeTrack(points,{longMinutes=60,hrMax=null,tzOffsetMin=420,config={}}={}){
+export function analyzeTrack(points,{longMinutes=60,hrMax=null,tzOffsetMin=420,gainPerKm=null,config={}}={}){
   const c={...CONFIG,...config};
   if(!Array.isArray(points)||points.length<c.minPoints)return null;
   for(let i=1;i<points.length;i++)if(!(points[i].ms>=points[i-1].ms))return null;
@@ -72,7 +73,8 @@ export function analyzeTrack(points,{longMinutes=60,hrMax=null,tzOffsetMin=420,c
     kind='long';why=`${Math.round(summary.movingMin)} minutes of moving time reaches the ${longMinutes}-minute long-session reference.`;
   }
   if(!hrMax&&kind!=='interval'){confidence='low';why+=' No max heart rate is known, so a tempo run cannot be recognised.';}
-  return {version:ANALYSIS_VERSION,kind,why,confidence,summary,reps,segments:all};
+  const effort=analyzeEffort(S.map((s,i)=>({dt:s.dt,speed:s.speed,hr:s.hr,kind:kinds[i]})),{hrMax,kind,gainPerKm});
+  return {version:ANALYSIS_VERSION,kind,why,confidence,summary,reps,effort,segments:all};
 }
 
 // Small, storable version: no per-sample data, no coordinates.
@@ -80,5 +82,5 @@ export function compactAnalysis(result){
   if(!result)return null;
   const {summary:s}=result;
   return {version:result.version,kind:result.kind,why:result.why,confidence:result.confidence,movingMin:s.movingMin,runMin:s.runMin,walkMin:s.walkMin,stoppedMin:s.stoppedMin,
-    avgRunPace:s.avgRunPace,avgRunHr:s.avgRunHr,peakHr:s.peakHr,walks:s.walks.slice(0,30),reps:result.reps.slice(0,30)};
+    avgRunPace:s.avgRunPace,avgRunHr:s.avgRunHr,peakHr:s.peakHr,walks:s.walks.slice(0,30),reps:result.reps.slice(0,30),effort:result.effort||null};
 }

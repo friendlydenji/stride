@@ -43,10 +43,16 @@ function sportFor(raw){const s=String(raw||'').toLowerCase().replace(/[ _-]/g,''
 function haversine(a,b){const rad=Math.PI/180,dlat=(b.lat-a.lat)*rad,dlon=(b.lon-a.lon)*rad,x=Math.sin(dlat/2)**2+Math.cos(a.lat*rad)*Math.cos(b.lat*rad)*Math.sin(dlon/2)**2;return 6371*2*Math.asin(Math.min(1,Math.sqrt(x)));}
 function trackSummary(segments){let distance=0,gain=0,hasElevation=false,hasCoordinates=false,first=null,last=null,hr=[];for(const points of segments){let prev=null;for(const p of points){if(p.time?.millis!=null){if(last!=null&&p.time.millis<last)fail('Track timestamps are not in chronological order.');first??=p.time.millis;last=p.time.millis;}if(p.hr!=null)hr.push(p.hr);if(p.elevation!=null)hasElevation=true;if(p.lat!=null&&p.lon!=null)hasCoordinates=true;if(prev){if(p.lat!=null&&p.lon!=null&&prev.lat!=null&&prev.lon!=null)distance+=haversine(prev,p);if(p.elevation!=null&&prev.elevation!=null)gain+=Math.max(0,p.elevation-prev.elevation);}prev=p;}}
  return {distanceKm:hasCoordinates?round(distance):null,elevationGain:hasElevation?round(gain,1):null,averageHr:hr.length?Math.round(hr.reduce((n,x)=>n+x,0)/hr.length):null,elapsedMinutes:first!=null&&last>first?round((last-first)/60000):null,start:first==null?null:timestamp(new Date(first).toISOString())};}
+// Metres of climbing per km with a 3 m dead band, so GPS altitude noise on a flat route does not look like hills.
+function terrainGainPerKm(segments){
+ let gain=0,km=0,seen=false;
+ for(const seg of segments){let ref=null,prev=null;for(const p of seg){if(prev&&prev.lat!=null&&prev.lon!=null&&p.lat!=null&&p.lon!=null)km+=haversine(prev,p);prev=p;if(p.elevation==null)continue;seen=true;if(ref==null){ref=p.elevation;continue;}if(p.elevation-ref>=3){gain+=p.elevation-ref;ref=p.elevation;}else if(p.elevation<ref)ref=p.elevation;}}
+ return seen&&km>=1?gain/km:null;
+}
 function analysisFor(segments,options={}){
  try{const total=segments.reduce((n,s)=>n+s.length,0),pts=segments.flat().filter(p=>p.time?.millis!=null&&p.lat!=null&&p.lon!=null).map(p=>({ms:p.time.millis,lat:p.lat,lon:p.lon,hr:p.hr??null,cad:p.cad??null}));
   if(!total||pts.length<total*.8)return null;
-  return compactAnalysis(analyzeTrack(pts,{longMinutes:options.longMinutes||60,hrMax:options.hrMax||null}));}catch{return null;}
+  return compactAnalysis(analyzeTrack(pts,{longMinutes:options.longMinutes||60,hrMax:options.hrMax||null,gainPerKm:terrainGainPerKm(segments)}));}catch{return null;}
 }
 function normalize(candidate){
  const warnings=[...(candidate.warnings||[])];if(!candidate.date)warnings.push('No activity date was found. Choose the date before saving.');if(!candidate.movingMinutes)warnings.push('Moving time is unavailable; recorded or elapsed duration will be used.');if(candidate.sportUnconfirmed)warnings.push('The sport was not identified. Confirm the activity type before saving.');

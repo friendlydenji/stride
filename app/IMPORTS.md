@@ -33,6 +33,18 @@ With activity role "Detect automatically", the result decides the role (interval
 
 The thresholds were tuned on four recordings from one runner (`test/fixtures/run-profiles.json` keeps only speed, cadence and heart rate per 10 s, with no coordinates or timestamps). Treat them as a starting point: they have not been checked against other runners, treadmill files, trail runs, strollers or run/walk plans.
 
+## Effort metrics (GPX/TCX with heart rate)
+
+`effort-metrics.mjs` runs on the same samples as track analysis and stores a compact `analysis.effort` (totals only, no per-sample data). It needs **Max heart rate** in the profile and heart rate on at least 70% of the recorded time; otherwise it says why and shows nothing.
+
+- **Zones**: minutes in 50–60 / 60–70 / 70–80 / 80–90 / 90%+ of max heart rate. Time below 50% is reported but not counted. A recording gap counts for at most 5 s.
+- **Effort**: Edwards TRIMP, minutes in each zone weighted 1 to 5. It is a per-activity number; it is not added to the training-load curve (that uses session RPE, see MODEL.md).
+- **Efficiency factor**: running metres per minute divided by average heart rate, running rows only. Needs 5 minutes of running with heart rate.
+- **Cardiac drift** (aerobic decoupling): efficiency of the first half against the second half of the running time, after dropping the first 8 minutes (at most 20% of the run). Only for non-interval runs with at least 20 minutes of running, 1-minute speeds within 15% variation and at most 12 m of climbing per km (altitude is read with a 3 m dead band so GPS noise on a flat route does not count). Otherwise the reason is shown.
+- **Running index**: a rough estimate on the VO2max scale. For 2-minute windows with steady speed (variation at most 8%) and steady heart rate (rise at most 5 bpm) at 70–100% of max heart rate, the Daniels oxygen cost of the pace is divided by the share of VO2max implied by %HRmax (Swain 1994: %HRmax = 0.64 %VO2max + 37). The median of at least 5 windows is reported. Easy runs usually do not qualify. It is separate from race-based VDOT and is never used for paces or forecasts.
+
+Limits: the thresholds are design choices checked on four recordings from one runner, not validated against other runners, treadmill, trail or lab data. Wrist optical sensors can lock onto cadence or lag behind pace. A wrong max heart rate shifts every zone and the running index. Heart rate shown per sample is a 30-second mean from the track analysis.
+
 ## Dates, missing data and limits
 
 ISO dates and ISO timestamps are accepted. Timezone-aware timestamps are displayed in the app's existing `Asia/Ho_Chi_Minh` timezone, including correct date changes across midnight. Timezone-less timestamps retain their written date/time. English Strava dates such as `Nov 26, 2026, 6:00:00 AM` are supported. Ambiguous numeric dates, invalid calendar dates, malformed numeric values and inconsistent moving/elapsed times are rejected. Missing moving time, heart rate or date remains missing; the preview explains it rather than manufacturing a value.

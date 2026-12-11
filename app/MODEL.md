@@ -6,6 +6,12 @@ VDOT.md documents the separate race-equivalence model and its personal calibrati
 
 Activity imports preserve provenance and missing measurements. Whole-run average pace does not validate tempo, interval or marathon work. Lap structure and appropriate terrain are required for segment pace review. IMPORTS.md details the comparison rules. The UI and current model reports are English; prior design history follows below.
 
+## Training load (informational)
+
+`training-load.mjs` turns the journal into daily load (minutes × RPE per session; several sessions on a day add up) and smooths it with exponential averages: fitness (42-day time constant) and fatigue (7-day), as in Banister's impulse-response model. Form is fitness minus fatigue as it stood before today's sessions. Weekly change is the fitness difference to seven days earlier. Fitness starts from zero, so under 42 days of history it is labelled "building" and the short-versus-long comparison is hidden; under 6 sessions or 14 days nothing is estimated.
+
+Only logs that are not API-derived Strava records count, and strength and cross-training are included because the unit is perceived effort. Heart-rate TRIMP is not mixed in (different unit). The numbers are not a readiness score or an injury predictor and do not feed the response model, plan adjustments, VDOT or race forecasts. The 42/7-day constants are conventional, not fitted to this app's users.
+
 ---
 
 # Stride v0.6 — học tải–đáp ứng cá nhân

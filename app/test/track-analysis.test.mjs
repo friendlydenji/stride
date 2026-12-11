@@ -85,3 +85,26 @@ test('backups accept an optional valid max heart rate and reject nonsense',()=>{
  assert.equal(validateBackup(state({maxHr:182})),null);assert.equal(validateBackup(state()),null);
  assert.match(validateBackup(state({maxHr:300}))||'',/profile/i);assert.match(validateBackup(state({maxHr:90}))||'',/profile/i);
 });
+
+test('effort metrics ride along in the compact analysis: zones, TRIMP and a reason when max heart rate is missing',()=>{
+ const tempo=compactAnalysis(analyzeTrack(pointsFor('tempo'),{hrMax:HRMAX,longMinutes:60})).effort;
+ assert.equal(tempo.available,true);assert.ok(tempo.zones.minutes[4]>25,'a tempo run is mostly zone 5');assert.ok(tempo.trimp>100);
+ assert.equal(tempo.efficiency.driftReason,null);assert.ok(Number.isFinite(tempo.efficiency.driftPct));
+ assert.ok(tempo.runningIndex.value>10&&tempo.runningIndex.value<80);
+ const interval=compactAnalysis(analyzeTrack(pointsFor('interval'),{hrMax:HRMAX})).effort;
+ assert.match(interval.efficiency.driftReason,/interval/i);assert.equal(interval.runningIndex,null);
+ const none=compactAnalysis(analyzeTrack(pointsFor('easy'))).effort;
+ assert.equal(none.available,false);assert.match(none.reason,/max heart rate/i);
+ assert.ok(JSON.stringify(compactAnalysis(analyzeTrack(pointsFor('long'),{hrMax:HRMAX}))).length<2500,'stays compact');
+});
+test('an imported GPX stores effort and reads terrain from recorded altitude with a dead band',()=>{
+ const flat=gpxFor('long','2026-12-02T10:00:00Z');
+ const [a]=parseActivityFile(flat,'long.gpx',{hrMax:HRMAX,longMinutes:60});
+ assert.equal(a.analysis.effort.available,true);assert.equal(a.analysis.effort.efficiency.driftReason,null,'constant altitude is not hilly');
+ let n=0;const hilly=flat.replace(/<ele>3<\/ele>/g,()=>`<ele>${(n++*.2).toFixed(1)}</ele>`);
+ const [b]=parseActivityFile(hilly,'long.gpx',{hrMax:HRMAX,longMinutes:60});
+ assert.match(b.analysis.effort.efficiency.driftReason,/hilly/i);
+ let k=0;const noisy=flat.replace(/<ele>3<\/ele>/g,()=>`<ele>${(k++%2?4:2)}</ele>`);
+ assert.equal(parseActivityFile(noisy,'long.gpx',{hrMax:HRMAX,longMinutes:60})[0].analysis.effort.efficiency.driftReason,null,'1 m altitude jitter stays under the 3 m dead band');
+ assert.equal(a.fingerprint,parseActivityFile(flat,'long.gpx')[0].fingerprint,'effort must not change duplicate detection');
+});
