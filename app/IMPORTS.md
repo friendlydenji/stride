@@ -18,6 +18,21 @@ date,name,sport,distance_km,moving_minutes,elapsed_minutes,average_hr,elevation_
 
 FIT binary files and compressed ZIP/GZ archives are not parsed in this version. Unzip an archive and select its CSV/GPX/TCX file, or export TCX/GPX from the recording service. Unsupported files produce a clear error.
 
+## Track analysis (GPX and TCX with timestamps)
+
+When a track has timestamps and coordinates, `track-analysis.mjs` splits it into stopped, walking and running segments and guesses the session type. Nothing leaves the device and no coordinates are stored: the saved `importedActivity.analysis` holds only totals, walking breaks (with clock time), fast repetitions, a type, a confidence level and a one-line reason.
+
+- **Walking** is recognised from cadence (below about 68 steps per minute per foot) or speed (slower than about 9:50/km). Cadence matters: a steady 8:00–8:30/km run must not count as walking. GPX `gpxtpx:cad` and TCX `RunCadence` are read when present; without cadence only speed is used.
+- **Stopped** is a speed under 0.4 m/s, zero cadence, or a gap of more than 10 s between points.
+- **Interval**: at least three runs of 45 s or more at 1.3 times the median running speed, of similar length. Needs no heart rate.
+- **Tempo**: at least 15 minutes, and at least half of the running time, at 92% of max heart rate or higher. This needs **Max heart rate** in the profile; without it a tempo run is reported as easy with low confidence. The value is deliberately not inferred from past runs, because easy-only history would put it too low.
+- **Long**: moving time reaches 85% of the plan's long-session reference.
+- Otherwise **easy**.
+
+With activity role "Detect automatically", the result decides the role (interval and tempo count as quality). A role the user confirmed always wins, and a self-reported RPE of 7 or more is not overruled by an "easy" guess. Saved moving time is not changed.
+
+The thresholds were tuned on four recordings from one runner (`test/fixtures/run-profiles.json` keeps only speed, cadence and heart rate per 10 s, with no coordinates or timestamps). Treat them as a starting point: they have not been checked against other runners, treadmill files, trail runs, strollers or run/walk plans.
+
 ## Dates, missing data and limits
 
 ISO dates and ISO timestamps are accepted. Timezone-aware timestamps are displayed in the app's existing `Asia/Ho_Chi_Minh` timezone, including correct date changes across midnight. Timezone-less timestamps retain their written date/time. English Strava dates such as `Nov 26, 2026, 6:00:00 AM` are supported. Ambiguous numeric dates, invalid calendar dates, malformed numeric values and inconsistent moving/elapsed times are rejected. Missing moving time, heart rate or date remains missing; the preview explains it rather than manufacturing a value.

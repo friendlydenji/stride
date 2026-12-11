@@ -345,7 +345,7 @@ export function validateBackup(data){
   const p=data.profile;
   if(data.learning!=null&&(!record(data.learning)||typeof data.learning.enabled!=='boolean'))return 'Invalid personal-model settings.';
   if(data.program&&!validProgram(data.program))return 'The saved baseline plan is altered or invalid.';
-  if(![false,true].includes(p.kneeHold)||!validTime(p.time)||!['new','regular'].includes(p.experience)||!Number.isInteger(p.weeklyRuns)||p.weeklyRuns<(p.plan?.goal==='strength'?0:1)||p.weeklyRuns>7||(p.weeklyKm!=null&&!between(p.weeklyKm,0,200))||validateSchedule(p,data.start)||validatePlan(p))return 'Invalid profile data in the backup.';
+  if(![false,true].includes(p.kneeHold)||!validTime(p.time)||!['new','regular'].includes(p.experience)||!Number.isInteger(p.weeklyRuns)||p.weeklyRuns<(p.plan?.goal==='strength'?0:1)||p.weeklyRuns>7||(p.weeklyKm!=null&&!between(p.weeklyKm,0,200))||(p.maxHr!=null&&!between(p.maxHr,120,230))||validateSchedule(p,data.start)||validatePlan(p))return 'Invalid profile data in the backup.';
   for(const [key,min,max] of [['height',100,230],['weight',25,250],['pace',3,20]])if(!(p[key]===null&&!data.onboarded)&&!between(p[key],min,max))return 'Invalid profile measurements.';
   for(const k of ['checkins','logs','skips','moves','times','reviews'])if(!record(data[k])||Object.keys(data[k]).length>10000)return 'Invalid history data.';
   for(const [d,l] of Object.entries(data.logs))if(!validDate(d)||!record(l))return 'Invalid activity log.';

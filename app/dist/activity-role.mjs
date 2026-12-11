@@ -1,6 +1,10 @@
 import {activityEntries,isManual} from './records.mjs?v=0.10.2';
 export const ACTIVITY_MODEL_VERSION='activity-role-gaussian-1';
 export const ROLES={auto:'Detect automatically',easy:'Easy',long:'Long / endurance',quality:'Hard / quality session',strength:'Strength',recovery:'Recovery',other:'Other'};
+const ANALYSIS_ROLE={interval:'quality',tempo:'quality',long:'long',easy:'easy'};
+// Max heart rate comes only from the profile: a value inferred from past easy runs would be too low and mislabel them as tempo.
+export function hrMaxFor(state){const v=Number(state.profile?.maxHr);return Number.isFinite(v)&&v>=120&&v<=230?v:null;}
+export function suggestedRunKind(analysis){return analysis&&ANALYSIS_ROLE[analysis.kind]&&!(analysis.kind==='easy'&&analysis.confidence==='low')?analysis.kind:null;}
 export const SPORTS={run:'Road run',trail:'Trail run',treadmill:'Treadmill run',strength:'Calisthenics / strength',isometric:'Isometric',walk:'Walk',hike:'Hiking',ride:'Ride',recovery:'Recovery',other:'Other'};
 const days=(a,b)=>(Date.parse(b+'T12:00:00Z')-Date.parse(a+'T12:00:00Z'))/86400000;
 export function referenceLong(state,date){const w=Math.max(0,Math.min((state.program?.weeks?.length||16)-1,Math.floor(days(state.start,date)/7)));return state.program?.weeks[w]?.longMinutes||45;}
@@ -12,6 +16,8 @@ export function classifyActivity(state,entry){
  if(l.actualRole&&l.actualRole!=='auto'&&ROLES[l.actualRole])return {role:l.actualRole,method:'User confirmed',reason:'Uses the role you confirmed for the actual activity.'};
  if(l.type==='strength')return {role:'strength',method:'Activity type',reason:'Recorded strength activity.'};
  if(l.type!=='run')return {role:l.type==='recovery'?'recovery':'other',method:'Activity type',reason:'Cycling and walking are not automatically credited as a running long session.'};
+ const an=l.importedActivity?.analysis;
+ if(suggestedRunKind(an)&&!(an.kind==='easy'&&l.rpe>=7))return {role:ANALYSIS_ROLE[an.kind],method:'Track analysis · speed, cadence and heart rate',reason:an.why};
  const training=activityEntries(state).filter(x=>x.date<entry.date&&isManual(x.log)&&x.log.type==='run'&&['easy','long','quality'].includes(x.log.actualRole));
  const labels=[...new Set(training.map(x=>x.log.actualRole))];
  if(training.length>=12&&labels.length>=2){

@@ -1,0 +1,55 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {initialState,keyDate,addDays,ensureProgram,validateBackup} from '../dist/engine.mjs';
+import {classifyActivity} from '../dist/activity-role.mjs';
+import {activityEntries} from '../dist/records.mjs';
+import {gpxFor} from './fixtures/track-helpers.mjs';
+
+test('importing a GPX shows the detected session, pre-fills the run type and saves only a compact analysis',async()=>{
+ const current=keyDate(),date=addDays(current,-1),seed=initialState(addDays(date,-14));
+ seed.onboarded=true;
+ Object.assign(seed.profile,{height:170,weight:65,pace:6,weeklyKm:25,weeklyRuns:3,experience:'regular',maxHr:182,plan:{goal:'general',weeks:12,strengthMode:'support'},schedule:{availableDays:[0,1,2,3,4,5,6],longDay:5,strengthSessions:2}});
+ ensureProgram(seed);seed.dayEdits={[date]:{sessions:[],note:''}};
+ const storage=new Map([['stride-training-v2',JSON.stringify(seed)]]),handlers={};
+ const app={innerHTML:''},modal={innerHTML:'',open:false,showModal(){this.open=true;},close(){this.open=false;},addEventListener(){}},toast={textContent:'',classList:{add(){},remove(){}}},fileError={textContent:''};
+ globalThis.localStorage={getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v)};
+ globalThis.window={scrollTo(){},addEventListener(){}};
+ globalThis.document={querySelector:s=>s==='#app'?app:s==='#modal'?modal:s==='#toast'?toast:s==='#activity-import-error'?fileError:null,addEventListener:(n,fn)=>handlers[n]=fn,createElement:()=>({click(){}})};
+ globalThis.setInterval=()=>0;globalThis.setTimeout=()=>0;globalThis.clearTimeout=()=>{};
+ globalThis.FormData=class{constructor(f){this.fields=f.fields;}get(k){return this.fields[k]??null;}has(k){return Object.hasOwn(this.fields,k);}};
+ await import('../dist/app.mjs?track-analysis-ui');
+ const click=async(action,extra={})=>handlers.click({target:{closest:()=>({dataset:{action,...extra},tagName:'BUTTON'})},preventDefault(){}});
+ const submit=(fields,intent)=>{const error={textContent:''};const event={preventDefault(){},target:{dataset:{form:'import-activity'},fields,querySelector:()=>error}};if(intent)event.submitter={value:intent};handlers.submit(event);return error.textContent;};
+ const state=()=>JSON.parse(storage.get('stride-training-v2'));
+ const gpx=gpxFor('interval',`${date}T10:00:00Z`);
+ await click('activity-import');await handlers.change({target:{id:'activity-file',files:[{name:'interval.gpx',size:gpx.length,text:async()=>gpx}]}});
+ assert.equal(fileError.textContent,'');
+ assert.match(modal.innerHTML,/DETECTED FROM THE TRACK/);assert.match(modal.innerHTML,/Interval · high confidence/);assert.match(modal.innerHTML,/Fast repetition 3/);assert.match(modal.innerHTML,/Walking breaks/);
+ assert.doesNotMatch(modal.innerHTML,/Add your max heart rate in Profile/,'max heart rate is set, so no hint');
+ assert.equal(Object.keys(state().logs).length,0,'preview saves nothing');
+ const feedback={session:'none',sport:'run',time:'17:00',rpe:'8',pain:'0',painArea:'',assessment:'target',actualRole:'auto',note:''};
+ assert.equal(submit(feedback),'');
+ const s=state(),log=s.logs[date];assert.ok(log);
+ assert.equal(log.actualRole,'auto');assert.equal(log.session.runKind,'interval','unplanned imports take the detected run type');
+ assert.equal(log.importedActivity.analysis.kind,'interval');assert.equal(log.importedActivity.analysis.reps.length,3);
+ assert.doesNotMatch(JSON.stringify(log.importedActivity),/"lat":|"lon":|"segments":/);assert.equal(validateBackup(s),null);
+ assert.equal(classifyActivity(s,activityEntries(s).find(x=>x.date===date)).role,'quality');
+ assert.match(modal.innerHTML,/Completed activity added/);
+});
+
+test('without a max heart rate the preview explains how to get tempo detection',async()=>{
+ const current=keyDate(),date=addDays(current,-1),seed=initialState(addDays(date,-14));
+ seed.onboarded=true;Object.assign(seed.profile,{height:170,weight:65,pace:6,weeklyKm:25,weeklyRuns:3,experience:'regular',plan:{goal:'general',weeks:12,strengthMode:'support'},schedule:{availableDays:[0,1,2,3,4,5,6],longDay:5,strengthSessions:2}});ensureProgram(seed);
+ const storage=new Map([['stride-training-v2',JSON.stringify(seed)]]),handlers={};
+ const app={innerHTML:''},modal={innerHTML:'',open:false,showModal(){this.open=true;},close(){this.open=false;},addEventListener(){}},toast={textContent:'',classList:{add(){},remove(){}}},fileError={textContent:''};
+ globalThis.localStorage={getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v)};
+ globalThis.window={scrollTo(){},addEventListener(){}};
+ globalThis.document={querySelector:s=>s==='#app'?app:s==='#modal'?modal:s==='#toast'?toast:s==='#activity-import-error'?fileError:null,addEventListener:(n,fn)=>handlers[n]=fn,createElement:()=>({click(){}})};
+ globalThis.setInterval=()=>0;globalThis.setTimeout=()=>0;globalThis.clearTimeout=()=>{};
+ globalThis.FormData=class{constructor(f){this.fields=f.fields;}get(k){return this.fields[k]??null;}has(k){return Object.hasOwn(this.fields,k);}};
+ await import('../dist/app.mjs?track-analysis-ui-nohr');
+ const click=async(action,extra={})=>handlers.click({target:{closest:()=>({dataset:{action,...extra},tagName:'BUTTON'})},preventDefault(){}});
+ const gpx=gpxFor('tempo',`${date}T10:00:00Z`);
+ await click('activity-import');await handlers.change({target:{id:'activity-file',files:[{name:'tempo.gpx',size:gpx.length,text:async()=>gpx}]}});
+ assert.match(modal.innerHTML,/Easy · low confidence/);assert.match(modal.innerHTML,/Add your max heart rate in Profile to recognise tempo runs\. Highest heart rate in this file: \d+ bpm/);
+});
