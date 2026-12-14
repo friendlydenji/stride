@@ -2,7 +2,7 @@
 // aerobic decoupling (cardiac drift) and an HR-based running-index estimate.
 // Pure and offline. Input rows are index-aligned samples from track-analysis:
 //   {dt: seconds since previous sample, speed: m/s, hr: bpm|null, kind: 'run'|'walk'|'stop'}
-// Everything here is informational: it never sets paces, forecasts, VDOT or plan adjustments (see IMPORTS.md).
+// These metrics are informational and stay outside pace targets, VDOT, forecasts and plan adjustments.
 import {oxygenCost} from './vdot.mjs?v=0.12.0';
 
 export const MAX_HR_SENSITIVITY_BPM=5;

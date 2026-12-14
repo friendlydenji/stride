@@ -3,7 +3,7 @@ import {raceEvidence} from './race-snapshots.mjs?v=0.12.0';
 import {activityEntries} from './records.mjs?v=0.12.0';
 import {empiricalRacePrediction,RACE_MODEL_VERSION} from './race-population.mjs?v=0.12.0';
 
-// Daniels–Gilbert performance equations; see VDOT.md for units and limits.
+// Daniels–Gilbert performance equations use metres per minute for speed and minutes for duration.
 export const VDOT_VERSION='daniels-gilbert-1 + race-volume-residual-2 + personal-residual-1';
 export const GOAL_DISTANCES={'5k':5,'10k':10,hm:21.0975,fm:42.195};
 export const oxygenCost=v=>-4.60+.182258*v+.000104*v*v;

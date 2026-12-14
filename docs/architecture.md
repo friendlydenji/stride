@@ -4,7 +4,7 @@ Stride is a local-first training planner (running, strength, isometrics). Everyt
 
 ## Layout
 - `app/dist/*.mjs`: the app itself (tracked source, served as-is). `app.mjs` renders views and handles events; other modules are pure logic or markup helpers.
-- `app/worker`, `app/server`: static hosting plus optional, unconfigured-by-default Strava OAuth routes (API data stays separate from user data, see `app/STRAVA.md`).
+- `app/worker`, `app/server`: static hosting and optional Strava OAuth routes. Strava API activities are display-only and stay outside the models.
 - `app/native`, `app/android`, `app/ios`: Capacitor wrappers around the same `dist`.
 - Repo root `*.py`: reproduce and test the race-forecast model on a public survey dataset (README).
 

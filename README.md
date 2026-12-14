@@ -1,6 +1,16 @@
-# Stride v0.10.2 — training planner and race forecasts
+# Stride 0.12.0
 
-Stride is a local-first training planner for running and strength. It uses a confirmed race result and typical training mileage to estimate half-marathon and marathon performance. The application is in `app/`. The root Python scripts reproduce the survey model, compare candidates and check the JavaScript implementation.
+Stride is a local-first training planner for road running, trail and ultra running, and strength training. Choose English or Tiếng Việt in the header. The app stores your training history on this device. Use the profile page to export a JSON backup.
+
+## Get started
+
+1. Open **Profile & imports** and choose a goal and your available training days.
+2. For trail and ultra plans, enter recent weekly running time, your longest recent run and weekly ascent. The plan shows the required preparation time and weekly ascent targets.
+3. Log a session from the calendar or import a GPX, TCX or CSV. Check the activity details before saving.
+
+For a local web preview, run `python3 -m http.server 8000 --directory app/dist` from the repository root and open [http://localhost:8000](http://localhost:8000).
+
+The [architecture](docs/architecture.md) and [activity rules](docs/rules.md) describe how the app works. The root Python scripts reproduce the survey model, compare candidates and check the JavaScript implementation.
 
 ## Author-provided dataset
 
@@ -57,7 +67,7 @@ node scripts/build-worker.mjs
 node scripts/smoke-worker.mjs
 ```
 
-`evaluate.py` reads locked parameters, uses group 2 to calibrate intervals and scores group 3 without fitting. Each run requires a new output directory. See [the research runbook](RUN-RESEARCH-v0.10.md). `model-final.json` is the selected fitted model plus validation-derived intervals. Do not use group 3 repeatedly to select new variants. A future revision needs a new external or prospective test set.
+`evaluate.py` reads locked parameters, uses group 2 to calibrate intervals and scores group 3 without fitting. Each run requires a new output directory. `model-final.json` is the selected fitted model plus validation-derived intervals. Do not use group 3 repeatedly to select new variants. A future revision needs a new external or prospective test set.
 
 ## Candidate experiments
 
