@@ -1,3 +1,4 @@
+import {validateActivityDetails} from './activity-backup.mjs?v=0.10.2';
 import {validateRaceSnapshots} from './race-snapshots.mjs?v=0.10.2';
 import {buildProgram,validProgram,PROGRAM_VERSION,PROGRAM_EXERCISES,strengthItems,strengthMinutes,planWeeks,planDays,validatePlan} from './program.mjs?v=0.10.2';
 import {overlayProgression,executable,validExerciseLog,LADDERS} from './progression.mjs?v=0.10.2';
@@ -352,8 +353,9 @@ export function validateBackup(data){
   for(const [d,c] of Object.entries(data.checkins))if(!validDate(d)||!record(c)||validateCheckin(c))return 'Invalid check-in in the backup.';
   if(data.extraLogs!=null&&(!record(data.extraLogs)||Object.keys(data.extraLogs).length>10000))return 'Invalid additional-activity list.';
   for(const [id,l] of Object.entries(data.extraLogs||{}))if(!/^[\w:-]{1,100}$/.test(id)||Object.hasOwn(data.logs,id)||!record(l)||!validDate(l.date))return 'Invalid additional-activity ID or date.';
-  for(const {date:d,log:l} of activityEntries(data))if(!validDate(d)||!record(l)||!between(l.minutes,1,1440)||!between(l.rpe,1,10)||!between(l.pain,0,10)||!['run','strength','cross','recovery'].includes(l.type)||!record(l.session)||l.session.type!==l.type||typeof l.session.title!=='string'||l.session.title.length>100||!between(l.session.minutes,0,1440)||!validTime(l.session.time)||l.note!=null&&(typeof l.note!=='string'||l.note.length>500)||l.distance!=null&&!between(l.distance,0,100))return 'Invalid activity log.';
-  for(const {log:l} of activityEntries(data)){
+  for(const {date:d,log:l} of activityEntries(data))if(!validDate(d)||!record(l)||!between(l.minutes,1,1440)||!between(l.rpe,1,10)||!between(l.pain,0,10)||!['run','strength','cross','recovery'].includes(l.type)||!record(l.session)||l.session.type!==l.type||typeof l.session.title!=='string'||l.session.title.length>100||!between(l.session.minutes,0,1440)||!validTime(l.session.time)||l.note!=null&&(typeof l.note!=='string'||l.note.length>500)||l.distance!=null&&!between(l.distance,0,l.origin==='user_file'?1000:100))return 'Invalid activity log.';
+  for(const {date:d,log:l} of activityEntries(data)){
+    const activityIssue=validateActivityDetails(l,d);if(activityIssue)return activityIssue;
     if(l.exercises!=null&&(!Array.isArray(l.exercises)||l.exercises.length>16||l.exercises.some(e=>!validExerciseLog(e))||new Set(l.exercises.map(e=>e.id)).size!==l.exercises.length))return 'Invalid exercise sets or variants.';
     if(l.assessment!=null&&!['auto','easy','target','hard','pain','schedule','changed'].includes(l.assessment))return 'Invalid review assessment.';
     if(l.origin!=null&&!['manual','user_file','strava'].includes(l.origin))return 'Invalid data origin.';

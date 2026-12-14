@@ -29,18 +29,22 @@ test('an imported rest-day activity becomes an official completed session and su
  const click=async(action,extra={})=>handlers.click({target:{closest:()=>({dataset:{action,...extra},tagName:'BUTTON'})},preventDefault(){}});
  const submit=(fields,intent)=>{const error={textContent:''};const event={preventDefault(){},target:{dataset:{form:'import-activity'},fields,querySelector:()=>error}};if(intent)event.submitter={value:intent};handlers.submit(event);return error.textContent;};
  const state=()=>JSON.parse(storage.get('stride-training-v2'));
- const csv=`date,name,type,distance_km,moving_minutes,elapsed_minutes,elevation_gain_m\n${date},Unexpected trail session,TrailRun,12,100,108,700\n`;
+ const csv=`date,name,type,distance_km,moving_minutes,elapsed_minutes,elevation_gain_m,elevation_loss_m\n${date},Unexpected trail session,TrailRun,12,100,108,700,340\n`;
  const chooseFile=async(contents=csv,filename='trail.csv')=>{await click('activity-import');await handlers.change({target:{id:'activity-file',files:[{name:filename,size:contents.length,text:async()=>contents}]}});assert.equal(fileError.textContent,'');};
  await chooseFile();assert.equal(Object.keys(state().logs).length,0,'selecting a file only previews it');
  const feedback={session:'none',sport:'trail',time:'08:30',rpe:'8',pain:'0',painArea:'',assessment:'hard',actualRole:'auto',note:'Long trail completed instead of rest'};
+ const beforeInvalid=JSON.stringify(state());
+ assert.match(submit({...feedback,hrv:'48'}),/HRV metric and measurement source/);
+ assert.equal(JSON.stringify(state()),beforeInvalid);
+ Object.assign(feedback,{rhr:'54',rhrSource:'Watch',hrv:'48',metric:'RMSSD',device:'Watch'});
  assert.equal(submit(feedback,'preview'),'');assert.equal(Object.keys(state().logs).length,0,'explicit comparison must not save');
  assert.match(modal.innerHTML,/name="rpe"[\s\S]*?<option value="8" selected>/);assert.match(modal.innerHTML,/name="time" value="08:30"/);assert.match(modal.innerHTML,/Long trail completed instead of rest/);
  // Enter, accessibility activation and WebViews may submit without SubmitEvent.submitter.
  assert.equal(submit(feedback),'');
  let s=state(),log=s.logs[date];assert.ok(log,'the default submit must add an official activity');
- assert.equal(log.origin,'user_file');assert.equal(log.minutes,100);assert.equal(log.rpe,8);assert.equal(log.load,800);assert.equal(log.sport,'trail');assert.equal(log.benchmark,false);assert.equal(s.restDays?.[date],undefined);
+ assert.equal(log.origin,'user_file');assert.equal(log.elevationLoss,340);assert.ok(log.evaluation);assert.equal(s.checkins[date].rhr,54);assert.equal(s.checkins[date].revisions.length,1);assert.equal(log.minutes,100);assert.equal(log.rpe,8);assert.equal(log.load,800);assert.equal(log.sport,'trail');assert.equal(log.benchmark,false);assert.equal(s.restDays?.[date],undefined);
  assert.equal(daySessions(s,date).filter(x=>x.done).length,1);assert.equal(validateBackup(s),null);assert.equal(JSON.stringify(s.program),baseline);
- assert.match(modal.innerHTML,/Completed activity added/);assert.match(modal.innerHTML,/100/);assert.match(modal.innerHTML,/RPE[^<]*8|8\/10/);
+ assert.match(modal.innerHTML,/Completed activity added/);assert.match(modal.innerHTML,/Morning-of-activity reading/);assert.match(modal.innerHTML,/Activity evaluation/);assert.match(modal.innerHTML,/100/);assert.match(modal.innerHTML,/RPE[^<]*8|8\/10/);
  assert.match(modal.innerHTML,/data-action="saved-calendar"/);assert.match(modal.innerHTML,/data-action="saved-progress"/);
  const day=aggregateDayActivity(s,date);assert.equal(day.known,true);assert.equal(day.minutes,100);assert.equal(day.runLoad,800);assert.equal(day.load,800);assert.equal(day.log.rpe,8);
  const nextFeatures=responseFeatures(s,current,{type:'run',runKind:'easy',minutes:30});assert.equal(nextFeatures.raw[2],.8,'actual imported RPE enters recent running-load features');assert.equal(nextFeatures.raw[4],.4,'actual imported load enters seven-day features');
@@ -57,7 +61,7 @@ test('an imported rest-day activity becomes an official completed session and su
  // Historical imports outside the program must open their actual calendar week.
  const earlier=addDays(seed.start,-3),olderCsv=`date,name,type,distance_km,moving_minutes,elapsed_minutes\n${earlier},Before-plan road run,Run,5,30,31\n`;
  await chooseFile(olderCsv,'before-plan.csv');assert.equal(submit({...feedback,sport:'run',rpe:'4',assessment:'target',note:'Historical activity before this program'}),'');
- assert.equal(state().logs[earlier].minutes,30);await click('saved-calendar',{date:earlier});
+ assert.equal(state().logs[earlier].minutes,30);assert.equal(state().checkins[earlier].partial,true);await click('saved-calendar',{date:earlier});
  assert.ok(app.innerHTML.includes(`data-action="select-day" data-date="${earlier}"`),'calendar week must include the historical imported date');
  assert.match(app.innerHTML,/Before-plan road run/);assert.doesNotMatch(app.innerHTML,/Week 1\/12/,'a pre-plan activity must not be presented as plan week one');assert.match(app.innerHTML,/Before plan|Outside the plan|Outside plan/i);
  assert.equal(validateBackup(state()),null);assert.equal(networkCalls,0);

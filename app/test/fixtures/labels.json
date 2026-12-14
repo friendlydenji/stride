@@ -1,0 +1,6 @@
+[
+  {"fixture":"easy","role":"easy","hrMax":182,"context":"road","longMinutes":60},
+  {"fixture":"tempo","role":"quality","hrMax":182,"context":"road","longMinutes":60},
+  {"fixture":"interval","role":"quality","hrMax":182,"context":"road","longMinutes":60},
+  {"fixture":"long","role":"long","hrMax":182,"context":"road","longMinutes":60}
+]

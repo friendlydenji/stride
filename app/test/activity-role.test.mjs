@@ -60,3 +60,19 @@ test('all seven requested frequencies retain the same uncapped budget and chosen
 
 
 test('long-run reference follows weeks beyond a legacy 16-week horizon',()=>{const s=state();s.program.weeks=Array.from({length:24},(_,i)=>({longMinutes:40+i}));assert.equal(referenceLong(s,add(start,20*7)),60);});
+
+import {detectionAgreement} from '../dist/activity-role.mjs';
+
+test('gain-only and loss-only trail impact crosses the same vertical threshold',()=>{
+ const state={start:'2026-11-01',profile:{},logs:{},extraLogs:{}};
+ const date='2026-11-01';
+ const baseline={type:'run',sport:'trail',minutes:40,distance:4,rpe:5,actualRole:'easy'};
+ for(const [gain,loss,heavy] of [[300,0,true],[0,300,true],[299,299,false]]){
+  const log={...baseline,elevationGain:gain,elevationLoss:loss};
+  assert.equal(activityImpact(state,{date,log}).heavy,heavy);
+ }
+ state.logs[date]={...baseline,actualRole:'quality',importedActivity:{analysis:{kind:'tempo'}}};
+ state.extraLogs.x={date,...baseline,actualRole:'long',importedActivity:{analysis:{kind:'interval'}}};
+ state.extraLogs.strava={date,...baseline,origin:'strava',importedActivity:{analysis:{kind:'easy'}}};
+ assert.deepEqual(detectionAgreement(state),{matched:1,total:2});
+});

@@ -3,12 +3,12 @@ import assert from 'node:assert/strict';
 import {initialState,keyDate,addDays,ensureProgram,validateBackup} from '../dist/engine.mjs';
 import {classifyActivity} from '../dist/activity-role.mjs';
 import {activityEntries} from '../dist/records.mjs';
-import {gpxFor} from './fixtures/track-helpers.mjs';
+import {gpxFor,trailRecording,recordingXml} from './fixtures/track-helpers.mjs';
 
 test('importing a GPX shows the detected session, pre-fills the run type and saves only a compact analysis',async()=>{
  const current=keyDate(),date=addDays(current,-1),seed=initialState(addDays(date,-14));
  seed.onboarded=true;
- Object.assign(seed.profile,{height:170,weight:65,pace:6,weeklyKm:25,weeklyRuns:3,experience:'regular',maxHr:182,plan:{goal:'general',weeks:12,strengthMode:'support'},schedule:{availableDays:[0,1,2,3,4,5,6],longDay:5,strengthSessions:2}});
+ Object.assign(seed.profile,{height:170,weight:65,pace:6,weeklyKm:25,weeklyRuns:3,experience:'regular',maxHr:170,plan:{goal:'general',weeks:12,strengthMode:'support'},schedule:{availableDays:[0,1,2,3,4,5,6],longDay:5,strengthSessions:2}});
  ensureProgram(seed);seed.dayEdits={[date]:{sessions:[],note:''}};
  const storage=new Map([['stride-training-v2',JSON.stringify(seed)]]),handlers={};
  const app={innerHTML:''},modal={innerHTML:'',open:false,showModal(){this.open=true;},close(){this.open=false;},addEventListener(){}},toast={textContent:'',classList:{add(){},remove(){}}},fileError={textContent:''};
@@ -26,15 +26,37 @@ test('importing a GPX shows the detected session, pre-fills the run type and sav
  assert.equal(fileError.textContent,'');
  assert.match(modal.innerHTML,/DETECTED FROM THE TRACK/);assert.match(modal.innerHTML,/Interval · high confidence/);assert.match(modal.innerHTML,/Fast repetition 3/);assert.match(modal.innerHTML,/Walking breaks/);
  assert.doesNotMatch(modal.innerHTML,/Add your max heart rate in Profile/,'max heart rate is set, so no hint');
+ assert.match(modal.innerHTML,/Recorded peak \d+ bpm exceeds/);
+ assert.match(modal.innerHTML,/sensitivity \(±5 bpm\)/);
+ assert.match(modal.innerHTML,/Kilometre splits/);
+ assert.match(modal.innerHTML,/role="img" aria-label="Moving pace/);
  assert.equal(Object.keys(state().logs).length,0,'preview saves nothing');
  const feedback={session:'none',sport:'run',time:'17:00',rpe:'8',pain:'0',painArea:'',assessment:'target',actualRole:'auto',note:''};
  assert.equal(submit(feedback),'');
  const s=state(),log=s.logs[date];assert.ok(log);
- assert.equal(log.actualRole,'auto');assert.equal(log.session.runKind,'interval','unplanned imports take the detected run type');
+ assert.equal(s.profile.maxHr,170);assert.equal(log.actualRole,'auto');assert.equal(log.session.runKind,'interval','unplanned imports take the detected run type');
  assert.equal(log.importedActivity.analysis.kind,'interval');assert.equal(log.importedActivity.analysis.reps.length,3);
  assert.doesNotMatch(JSON.stringify(log.importedActivity),/"lat":|"lon":|"segments":/);assert.equal(validateBackup(s),null);
  assert.equal(classifyActivity(s,activityEntries(s).find(x=>x.date===date)).role,'quality');
  assert.match(modal.innerHTML,/Completed activity added/);
+ const trail=recordingXml(trailRecording().map((p,i)=>i===100?{...p,hr:187}:p),'gpx',{sport:'TrailRun',name:'<script>alert(1)</script>'});
+ await handlers.change({target:{id:'activity-file',files:[{name:'trail.gpx',size:trail.length,text:async()=>trail}]}});
+ assert.match(modal.innerHTML,/Trail terrain/);
+ assert.match(modal.innerHTML,/&lt;script&gt;alert/);
+ assert.doesNotMatch(modal.innerHTML,/<script>alert/);
+ assert.match(modal.innerHTML,/Recorded peak 187 bpm/);
+ assert.equal(submit({...feedback,sport:'trail',activityContext:'trail',confirmMaxHr:'on'}),'');
+ assert.equal(state().profile.maxHr,187);
+ const csv=`date,name,sport,distance_km,elapsed_minutes
+${date},Trial,Run,5,25`;
+ await handlers.change({target:{id:'activity-file',files:[{name:'trial.csv',size:csv.length,text:async()=>csv}]}});
+ assert.match(modal.innerHTML,/Track analysis unavailable.*CSV contains activity totals only/);
+ assert.equal(submit(feedback,'preview'),'');
+ assert.match(modal.innerHTML,/Possible race \/ time-trial effort/);
+ assert.match(modal.innerHTML,/If confirmed: [0-9]/);
+ assert.doesNotMatch(modal.innerHTML,/name="benchmark" checked/);
+ assert.equal(submit(feedback),'');
+ assert.equal(Object.values(state().extraLogs).find(log=>log.activityName==='Trial').benchmark,false);
 });
 
 test('without a max heart rate the preview explains how to get tempo detection',async()=>{

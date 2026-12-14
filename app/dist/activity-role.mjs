@@ -31,10 +31,16 @@ export function classifyActivity(state,entry){
  const role=l.minutes>=Math.max(20,longMinutes*.85)?'long':l.rpe>=7&&l.minutes>=15?'quality':'easy';
  return {role,method:'Initial rules',samples:training.length,reason:role==='long'?`The ${l.minutes}-minute duration meets the ${longMinutes}-minute long-session reference.`:role==='quality'?'High effort sustained for a substantial duration.':'Not enough evidence to classify this as a long or quality session.'};
 }
+export const VERTICAL_LOAD=Object.freeze({elevationMetres:300,minutes:40,rpe:5});
+export const detectedRole=analysis=>ANALYSIS_ROLE[analysis?.kind]??null;
+export function detectionAgreement(state){
+ const rows=activityEntries(state).filter(({log})=>isManual(log)&&log.actualRole&&log.actualRole!=='auto'&&detectedRole(log.importedActivity?.analysis));
+ return {matched:rows.filter(({log})=>detectedRole(log.importedActivity.analysis)===log.actualRole).length,total:rows.length};
+}
 export function activityImpact(state,entry){
  const c=classifyActivity(state,entry),l=entry.log;if(!c.role)return {...c,load:0,heavy:false,days:0};
  const longMinutes=referenceLong(state,entry.date),load=l.minutes*l.rpe,referenceLoad=longMinutes*4;
- const vertical=['trail','hike'].includes(sportOf(l))&&((l.elevationGain||0)>=300||(l.elevationLoss||0)>=300)&&l.minutes>=40&&l.rpe>=5;
+ const vertical=['trail','hike'].includes(sportOf(l))&&((l.elevationGain||0)>=VERTICAL_LOAD.elevationMetres||(l.elevationLoss||0)>=VERTICAL_LOAD.elevationMetres)&&l.minutes>=VERTICAL_LOAD.minutes&&l.rpe>=VERTICAL_LOAD.rpe;
  const heavy=l.rpe>=7&&l.minutes>=15||load>=referenceLoad*1.25||vertical;
  const target=l.session?.targetRpe??(l.type==='strength'?6:4),unexpected=!!l.actualChange||['trail','hike','ride'].includes(sportOf(l))||l.session?.plannedType&&l.session.plannedType!==l.type||l.session?.minutes&&l.minutes>l.session.minutes*1.15||l.rpe>target+1;
  return {...c,load,referenceLoad,heavy,unexpected,days:heavy?(l.minutes>=longMinutes*2?3:2):0,roleLabel:ROLES[c.role],sport:sportOf(l),reason:[c.reason,heavy?`Load: ${Math.round(load)} minute × RPE units, compared with ${Math.round(referenceLoad)} for the easy-long reference.${vertical?' Additional elevation was recorded.':''}`:'A trail run is not automatically treated as harder than a long run.'].join(' ')};
