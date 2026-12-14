@@ -193,8 +193,12 @@ export function compareActivity(activity,prescription,plannedSession){
  const minutes=activity.movingMinutes??activity.timerMinutes??activity.elapsedMinutes??null,distanceKm=activity.distanceKm??null,actualPace=minutes>0&&distanceKm>0?minutes/distanceKm:null,limitations=[],metrics=[];
  const actual={distanceKm,minutes,elapsedMinutes:activity.elapsedMinutes??null,pace:actualPace};if(!prescription||!plannedSession||plannedSession.type!=='run')return {status:'unmatched',summary:'Choose a planned run to compare this activity.',actual,target:null,durationRatio:null,distanceRatio:null,paceInRange:null,lapComparison:[],limitations,metrics};
  const targetMinutes=prescription.total??prescription.totalMinutes??plannedSession.minutes??null,targetDistance=prescription.targetDistanceKm??prescription.estimatedDistanceKm??null,paceRange=band(prescription.paceRange)||band(prescription.paceBand)||(Number.isFinite(prescription.paceValue)?{min:prescription.paceValue*.97,max:prescription.paceValue*1.03}:null),target={minutes:targetMinutes,distanceKm:Number.isFinite(targetDistance)?targetDistance:null,paceRange};
- if(activity.sport==='trail'){target.paceRange=null;target.distanceKm=null;}
- const durationRatio=minutes!=null&&targetMinutes>0?minutes/targetMinutes:null,distanceRatio=distanceKm!=null&&target.distanceKm>0?distanceKm/target.distanceKm:null,quality=['interval','tempo','repetition','threshold','marathon'].includes(prescription.kind||plannedSession.runKind),terrain=activity.sport==='trail'||activity.distanceKm>0&&activity.elevationGain/activity.distanceKm>80;
+ if(activity.sport==='trail'||prescription.trail){target.paceRange=null;target.distanceKm=null;}
+ if(prescription.trail){
+  target.ascentMetres=prescription.ascentMetres??null;
+  actual.ascentMetres=activity.elevationGain??null;
+ }
+ const durationRatio=minutes!=null&&targetMinutes>0?minutes/targetMinutes:null,distanceRatio=distanceKm!=null&&target.distanceKm>0?distanceKm/target.distanceKm:null,quality=['interval','tempo','repetition','threshold','marathon'].includes(prescription.kind||plannedSession.runKind),terrain=prescription.trail||activity.sport==='trail'||activity.distanceKm>0&&activity.elevationGain/activity.distanceKm>80;
  if(activity.movingMinutes==null)limitations.push('Moving time is missing. This comparison uses recorded or elapsed duration, which can include stops.');
  if(activity.distanceBasis?.startsWith('GPS'))limitations.push('Distance is estimated from GPS points and may differ from the recording app.');
  if(terrain)limitations.push('Trail or substantial climbing is not comparable to flat-road pace targets. Duration and effort feedback are more useful.');
@@ -205,6 +209,10 @@ export function compareActivity(activity,prescription,plannedSession){
   else limitations.push(terrain?'Lap pace adherence is not scored for trail or substantial climbing.':'Lap structure does not match an explicit planned segment list; quality-segment adherence is not scored.');
  }
  if(targetMinutes>0&&minutes!=null)metrics.push({label:'Duration (min)',actual:minutes,target:targetMinutes,deltaPercent:(durationRatio-1)*100});if(target.distanceKm>0&&distanceKm!=null)metrics.push({label:'Distance (km)',actual:distanceKm,target:target.distanceKm,deltaPercent:(distanceRatio-1)*100});
+ if(Number.isFinite(target.ascentMetres)&&Number.isFinite(actual.ascentMetres))metrics.push({
+  label:'Ascent (m)',actual:actual.ascentMetres,target:target.ascentMetres,
+  deltaPercent:target.ascentMetres>0?(actual.ascentMetres/target.ascentMetres-1)*100:null
+ });
  let status='review',summary='Review the available metrics and add your effort and pain feedback.';
  if(durationRatio!=null){if(durationRatio<.9){status='below_target';summary='Recorded duration is shorter than planned; review what was completed.';}else if(durationRatio>1.1){status='above_target';summary='Recorded duration is above the plan; the extra load can affect recovery.';}else if(paceInRange===false){summary='Duration is close to plan, but steady-run pace is outside the target band.';}else if(terrain){summary='Duration is close to plan. Terrain prevents a flat-road pace assessment.';}else if(quality){const work=lapComparison.filter(l=>l.role==='work');if(work.length&&work.every(l=>l.paceInRange===true)){status='on_target';summary='Total duration and matching work-lap paces are close to plan.';}else summary=work.some(l=>l.paceInRange===false)?'Duration is close to plan, but matching work-lap paces are outside the target band.':'Duration is close to plan. Quality-segment pace adherence is unverified without matching work-lap data.';}else{status='on_target';summary='Total duration is close to plan.';}}
  if(activity.type!=='run'){status='review';summary='This is not identified as a run. Confirm the sport before reviewing running targets.';}

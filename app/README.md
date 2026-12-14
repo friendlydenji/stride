@@ -10,6 +10,10 @@ Choose general hybrid fitness, 5K, 10K, half marathon, marathon or strength prio
 
 Full strength uses separate full-body sessions with exercise progressions. Support-only mode uses lower-body, hip and core movements. A strength goal may have zero runs. Any calendar day can be edited, and multiple completed activities retain separate records.
 
+### Trail and ultra
+
+Choose Trail 25 km, 50 km, 100 km or 100 mile. Enter recent weekly running minutes, longest-run minutes and weekly ascent. The app shows the minimum plan duration for that starting point. Trail plans run up to 48 weeks and display time, ascent and effort. A back-to-back run requires four running days per week and availability the day after the long run. Trail goals do not have road-equivalent finish-time forecasts.
+
 ## Race + volume forecast
 
 HM/FM now support a model fitted to actual recreational race results plus weekly running volume. Held-out runner average error improved18.0→12.1min FM and6.9→6.4min HM in that survey. Recent in-domain confirmed shorter race evidence is required; unsupported inputs retain VDOT. Complete28-day actual history can supply volume; partial history does not override the profile. The dataset has no event dates or complete training pace logs, so this validates cross-distance equivalence rather than future training outcomes. See VDOT.md and RACE-MODEL-VALIDATION.json.
@@ -49,6 +53,6 @@ Web history is saved in localStorage; native uses Capacitor Preferences. There i
 
 ## Verification and limits
 
-The 32 test files cover legacy restoration, variable plans, progression, model chronology, VDOT arithmetic/calibration, activity formats/units, interval comparison, duplicates, import UI and escaping, required feedback, source preservation, backup roundtrips and offline routing. OAuth tests use a fake provider. Real-user prediction accuracy, native device behavior and live Strava access have not been validated. No native APK/IPA has been compiled or signed. Browser visual verification depends on the available preview tooling.
+The 33 test files cover legacy restoration, variable plans, progression, model chronology, VDOT arithmetic/calibration, activity formats/units, interval comparison, duplicates, import UI and escaping, required feedback, source preservation, backup roundtrips and offline routing. OAuth tests use a fake provider. Real-user prediction accuracy, native device behavior and live Strava access have not been validated. No native APK/IPA has been compiled or signed. Browser visual verification depends on the available preview tooling.
 
 [CHANGELOG-v0.8.md](CHANGELOG-v0.8.md) records the request, implementation decisions and delivery scope. Earlier changelogs retain historical context.

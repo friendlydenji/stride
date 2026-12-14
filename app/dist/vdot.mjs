@@ -1,3 +1,4 @@
+import {isTrailGoal,TRAIL_FORECAST_UNAVAILABLE} from './foundation.mjs?v=0.12.0';
 import {raceEvidence} from './race-snapshots.mjs?v=0.12.0';
 import {activityEntries} from './records.mjs?v=0.12.0';
 import {empiricalRacePrediction,RACE_MODEL_VERSION} from './race-population.mjs?v=0.12.0';
@@ -150,7 +151,9 @@ export function trainingPaces(state,date){
  return {...fitness,...zones,adjustment,method:VDOT_VERSION,paceUnits:'min/km',zoneMethod:'Equation-based approximation: E 59–74%, T 88%, I 98% oxygen cost; M equivalent marathon, R equivalent mile; non-E tolerance ±1.5%.'};
 }
 export function forecastFor(state,date){
- const goal=state.profile?.plan?.goal||'general',distanceKm=GOAL_DISTANCES[goal]||null,fitness=fitnessFor(state,date),score=fitness.vdot??fitness.paceAnchorVdot;
+ const goal=state.profile?.plan?.goal||'general';
+ if(isTrailGoal(goal))return {goal,eligible:false,timeMinutes:null,rangeMinutes:null,pace:null,distanceKm:null,reason:TRAIL_FORECAST_UNAVAILABLE};
+ const distanceKm=GOAL_DISTANCES[goal]||null,fitness=fitnessFor(state,date),score=fitness.vdot??fitness.paceAnchorVdot;
  if(!distanceKm)return {...fitness,goal,distanceKm:null,timeMinutes:null,rangeMinutes:null,pace:null,eligible:false,reason:goal==='strength'?'Strength progression is measured by exercise level, sets and repetitions; no finish time applies.':'Choose a race-distance goal to display an equivalent finish-time estimate.'};
  if(score==null)return {...fitness,goal,distanceKm,timeMinutes:null,rangeMinutes:null,pace:null,eligible:false};
  const estimate=raceEstimate(state,date,fitness,goal),raw=estimate.raw,correction=estimate.correction,timeMinutes=estimate.timeMinutes;
@@ -165,6 +168,7 @@ export function captureRaceForecast(state, today, raceDate) {
  const horizon=validDate(raceDate)?dayDifference(today,raceDate):0;
  if(horizon<1)return {error:'Choose a future race date.'};
  const forecast=forecastFor(state,today);
+ if(isTrailGoal(forecast.goal))return {error:forecast.reason};
  if(!forecast.timeMinutes)return {error:'Choose a race goal and enter your current pace or a benchmark.'};
  if((state.raceSnapshots||[]).length>=500)return {error:'The journal already has 500 saved forecasts.'};
  if(state.raceSnapshots?.some(row=>row.raceDate===raceDate&&row.goal===forecast.goal&&row.horizon===horizon))return {error:'A forecast for this race was already saved today.'};

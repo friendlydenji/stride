@@ -32,3 +32,17 @@ test('markup translates only authored text and accessibility labels, retaining v
  assert.match(evaluationMarkup(null,[{text:'Fitness comparison needs 2 more comparable activities and a history spanning at least 21 days.'}]),/2 buổi tương đương và lịch sử kéo dài ít nhất 21 ngày/);
  useLanguage('en');
 });
+
+test('trail goals and their new display strings have Vietnamese translations',async()=>{
+ const {TRAIL_GOALS,TRAIL_BASE_REQUIRED,TRAIL_FORECAST_UNAVAILABLE}=await import('../dist/foundation.mjs');
+ const {RUN_TYPES}=await import('../dist/engine.mjs');
+ useLanguage('vi');
+ for(const text of [...Object.values(TRAIL_GOALS).map(g=>g.name),TRAIL_BASE_REQUIRED,TRAIL_FORECAST_UNAVAILABLE,
+  'Trail starting point','Typical weekly running time (min)','Longest recent run (min)','Typical weekly ascent (m)',
+  'Foundation scheduled','Ascent target','Trail targets use time, ascent and effort.',
+  RUN_TYPES.hill.name,RUN_TYPES.hill.purpose,RUN_TYPES.b2b.name,RUN_TYPES.b2b.purpose]){
+  assert.notEqual(t(text),text,text);
+ }
+ assert.match(t('Choose at least 40 weeks for Trail 100 mile (16 foundation weeks plus 24 preparation weeks).'),/40 tuần.*16 tuần xây nền/);
+ useLanguage('en');
+});

@@ -11,6 +11,8 @@ Stride is a local-first training planner (running, strength, isometrics). Everyt
 ## Plan and adaptation
 `program.mjs` / `engine.mjs` build the multi-week plan and daily decisions; `progression.mjs` handles exercise progressions; `calendar-*` handles flexible days. `response-model.mjs` (per-user ridge regression) predicts next-day response and only changes dose after beating a baseline. `activity-role.mjs` classifies easy / long / quality from the user's own labels.
 
+Trail baselines carry version `goal-plan-v4`. `foundation.mjs` calculates entry requirements and weekly time/ascent budgets from the recorded profile. `calendar-plan.mjs` maps those budgets onto available days. The existing road and legacy baseline formats are still accepted. Trail sessions use duration, ascent and effort in `engine.mjs`.
+
 ## Race fitness
 `vdot.mjs` (Daniels–Gilbert) sets pace zones from a confirmed race or time trial; `race-population.mjs` and `race-snapshots.mjs` add the survey-fitted correction and personal validation. Easy training does not set VDOT.
 

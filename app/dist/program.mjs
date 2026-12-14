@@ -1,3 +1,4 @@
+import {foundationWeeks,isTrailGoal,MAX_TRAIL_SESSION_MINUTES,MAX_TRAIL_WEEKS,TRAIL_BASE_REQUIRED,TRAIL_GOALS,trailBaseValid,trailWeekTargets} from './foundation.mjs?v=0.12.0';
 import {flexibleProgram,validateSchedule} from './calendar-plan.mjs?v=0.12.0';
 // A fixed, inspectable 16-week baseline. Reviews never write into this template.
 export const PROGRAM_VERSION='hybrid-16-v1';
@@ -76,12 +77,22 @@ export const GOALS={
   '10k':{name:'10 km',distanceKm:10,minWeeks:10,minKm:15,longShare:.32,longCap:105,maxWeeklyMinutes:420},
   hm:{name:'Half marathon',distanceKm:21.0975,minWeeks:12,minKm:25,longShare:.36,longCap:150,maxWeeklyMinutes:600},
   fm:{name:'Marathon',distanceKm:42.195,minWeeks:16,minKm:35,longShare:.38,longCap:180,maxWeeklyMinutes:780},
+  ...TRAIL_GOALS,
   strength:{name:'Strength',distanceKm:null,minWeeks:8,minKm:0,longShare:.3,longCap:45,maxWeeklyMinutes:120}
 };
 export function validatePlan(profile){
  const p=profile.plan;if(!p)return null;
  if(!p||typeof p!=='object'||Array.isArray(p)||!Object.hasOwn(GOALS,p.goal))return 'Choose a valid plan goal.';
- if(!Number.isInteger(p.weeks)||p.weeks<4||p.weeks>32)return 'Plan duration must be 4–32 weeks.';
+ const trail=isTrailGoal(p.goal);
+ if(!Number.isInteger(p.weeks)||p.weeks<4||p.weeks>(trail?MAX_TRAIL_WEEKS:32))
+  return trail?'Trail plan duration must be 4–48 weeks.':'Plan duration must be 4–32 weeks.';
+ if(trail){
+  if(!trailBaseValid(p.trailBase))return TRAIL_BASE_REQUIRED;
+  const goal=GOALS[p.goal],extra=foundationWeeks(profile,goal),required=goal.minWeeks+extra;
+  if(p.weeks<required)return `Choose at least ${required} weeks for ${goal.name} (${extra} foundation weeks plus ${goal.minWeeks} preparation weeks).`;
+  if(profile.maxRunMinutes!=null&&(!Number.isFinite(profile.maxRunMinutes)||profile.maxRunMinutes<20||profile.maxRunMinutes>MAX_TRAIL_SESSION_MINUTES))
+   return 'Trail session duration limit must be 20–330 minutes.';
+ }
  if(!['full','support'].includes(p.strengthMode)||p.goal==='strength'&&p.strengthMode!=='full')return 'A strength goal needs dedicated strength training.';
  if(p.goal==='strength'&&profile.schedule?.strengthSessions===0)return 'Choose at least one dedicated strength session for a strength goal.';
  if(p.race!=null){const r=p.race;if(!r||typeof r!=='object'||Array.isArray(r)||!Number.isFinite(r.distanceKm)||r.distanceKm<1.5||r.distanceKm>42.195||!Number.isFinite(r.timeMinutes)||r.timeMinutes<=2||r.timeMinutes>720||typeof r.date!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(r.date)||Number.isNaN(Date.parse(r.date))||new Date(r.date+'T12:00:00Z').toISOString().slice(0,10)!==r.date)return 'Enter a valid dated race or time-trial result.';}
@@ -99,22 +110,40 @@ function qualityFor(goal,index,weeks,regular,deload,taper){
 function buildGoalProgram(profile,start){
  const error=validatePlan(profile);if(error)throw Error(error);
  const plan={goal:profile.plan.goal,weeks:profile.plan.weeks,strengthMode:profile.plan.strengthMode,...(profile.plan.race?{race:{...profile.plan.race}}:{})},goal=GOALS[plan.goal];
+ if(goal.trail){
+  const {weeklyMinutes,longestMinutes,weeklyAscent}=profile.plan.trailBase;
+  plan.trailBase={weeklyMinutes,longestMinutes,weeklyAscent};
+ }
+ const foundation=goal.trail?foundationWeeks(profile,goal):0;
+ const trailWeeks=goal.trail?trailWeekTargets(plan.trailBase,goal,plan.weeks,foundation):null;
  const schedule=normalizedGoalSchedule(profile,start),weeklyRuns=Math.max(plan.goal==='strength'?0:1,Math.min(7,profile.weeklyRuns??3));
  const legacy=buildLegacyProgram({...profile,weeklyRuns:Math.max(1,weeklyRuns)},start),baseline={...legacy.baseline,weeklyRuns,plan,schedule,time:profile.time||'06:30'};
  const baseMinutes=weeklyRuns?(baseline.weeklyKm>0?Math.max(60,baseline.weeklyKm*baseline.pace):90):0;
  const weeks=Array.from({length:plan.weeks},(_,index)=>{
-  const phase=Math.min(3,Math.floor(index/plan.weeks*4)),raceGoal=!!goal.distanceKm,taper=raceGoal&&index>=plan.weeks-(plan.goal==='fm'?2:1),deload=index%4===3&&!taper;
+  const trailWeek=trailWeeks?.[index];
+  const phase=trailWeek?.foundation?0:Math.min(3,Math.floor((index-foundation)/(plan.weeks-foundation)*4));
+  const taper=trailWeek?.taper??(!!goal.distanceKm&&index>=plan.weeks-(plan.goal==='fm'?2:1));
+  const deload=trailWeek?.deload??(index%4===3&&!taper);
   const block=Math.floor(index/4),cycle=index%4;
   let factor=Math.min(2.2,Math.pow(1.12,block)*[.90,.96,1.03,.78][cycle]);
   if(taper){const peakIndex=Math.max(0,plan.weeks-(plan.goal==='fm'?3:2)),peak=Math.min(2.2,Math.pow(1.12,Math.floor(peakIndex/4))*1.03);factor=peak*(index===plan.weeks-1?.55:.75);}
-  const target=Math.min(goal.maxWeeklyMinutes,Math.round(baseMinutes*factor)),q=qualityFor(plan.goal,index,plan.weeks,baseline.experience==='regular',deload,taper);
+  const target=Math.min(goal.maxWeeklyMinutes,Math.round(baseMinutes*factor)),q=trailWeek?null:qualityFor(plan.goal,index,plan.weeks,baseline.experience==='regular',deload,taper);
   const sets=deload||taper?1:phase===0?2:3,reps=deload||taper?6:6+Math.min(6,cycle*2+phase),holdSeconds=deload||taper?15:15+phase*5+cycle*3;
   const dose={sets,reps,holdSeconds,accessorySets:deload||taper?1:2,rpe:deload||taper?4:Math.min(8,5+phase)},strength={};
   for(const variant of ['A','B','C','S']){const items=strengthItems(baseline,dose,variant);strength[variant]={count:items.length,sets:items.reduce((n,e)=>n+e.sets,0),minutes:strengthMinutes(items,variant)};}
-  return {index,number:index+1,phase:phase+1,phaseName:taper?'Taper':PHASES[phase].name,goal:PHASES[phase].goal,kind:taper?'Taper':deload?'Recovery':'Build',deload:deload||taper,taper,factor:baseMinutes?target/baseMinutes:0,dose,runSlots:{3:{quality:q}},strength,longShare:goal.longShare,longCap:goal.longCap};
+  return {index,number:index+1,phase:phase+1,phaseName:taper?'Taper':PHASES[phase].name,goal:PHASES[phase].goal,kind:taper?'Taper':deload?'Recovery':'Build',taper,factor:baseMinutes?target/baseMinutes:0,dose,runSlots:{3:{quality:q}},strength,longShare:goal.longShare,longCap:goal.longCap,...trailWeek,deload:deload||taper};
  });
  const generated=flexibleProgram({...profile,...baseline,plan,schedule},start,{baseline,weeks});
  const flags=[];
+ if(goal.trail){
+  if(foundation)flags.push(`This plan starts with ${foundation} foundation weeks.`);
+  if(weeklyRuns<2)flags.push('A separate hill session needs at least two running days per week.');
+  if(goal.b2b&&(weeklyRuns<4||!schedule.availableDays.includes((schedule.longDay+1)%7)))
+   flags.push('Back-to-back runs need at least four running days and availability the day after the long run.');
+  return {...generated,version:'goal-plan-v4',goalName:goal.name,distanceKm:null,foundationWeeks:foundation,
+   readiness:{ready:flags.length===0,status:foundation?'Foundation scheduled':flags.length?'Schedule constraints':'Preparation reference met',
+    reasons:flags,notice:'Trail thresholds are app design choices. They do not guarantee race readiness.'}};
+ }
  if(goal.distanceKm&&plan.weeks<goal.minWeeks)flags.push(`Selected duration is shorter than the app's ${goal.minWeeks}-week preparation reference for ${goal.name}.`);
  if(goal.distanceKm&&baseline.weeklyKm<goal.minKm)flags.push(`Current volume is below the app's ${goal.minKm} km/week preparation reference for ${goal.name}.`);
  if(plan.goal==='fm'&&weeklyRuns<4)flags.push('This marathon plan has fewer than four runs/week; endurance preparation may be insufficient.');
@@ -137,8 +166,8 @@ export function planDays(value){return planWeeks(value)*7;}
 export function validProgram(program){
  if(!program||typeof program!=='object')return false;
  if(validated.has(program))return true;
- const b=program.baseline,modern=program.version==='goal-plan-v3';
- if(![PROGRAM_VERSION,'hybrid-16-v2','goal-plan-v3'].includes(program.version)||!/^\d{4}-\d{2}-\d{2}$/.test(program.start)||program.weeks?.length!==(modern?b?.plan?.weeks:16)||!b||!Number.isInteger(b.weeklyRuns)||b.weeklyRuns<(modern&&b.plan?.goal==='strength'?0:1)||b.weeklyRuns>7||!['new','regular'].includes(b.experience)||!['wall','incline','floor'].includes(b.pushupVariant)||!Number.isFinite(b.pace)||b.pace<3||b.pace>20||!Number.isFinite(b.weeklyKm)||b.weeklyKm<0||b.weeklyKm>200||!Number.isFinite(b.maxRunMinutes)||b.maxRunMinutes<20||b.maxRunMinutes>180)return false;
+ const b=program.baseline,trail=program.version==='goal-plan-v4',modern=trail||program.version==='goal-plan-v3';
+ if(![PROGRAM_VERSION,'hybrid-16-v2','goal-plan-v3','goal-plan-v4'].includes(program.version)||!/^\d{4}-\d{2}-\d{2}$/.test(program.start)||program.weeks?.length!==(modern?b?.plan?.weeks:16)||!b||!Number.isInteger(b.weeklyRuns)||b.weeklyRuns<(modern&&b.plan?.goal==='strength'?0:1)||b.weeklyRuns>7||!['new','regular'].includes(b.experience)||!['wall','incline','floor'].includes(b.pushupVariant)||!Number.isFinite(b.pace)||b.pace<3||b.pace>20||!Number.isFinite(b.weeklyKm)||b.weeklyKm<0||b.weeklyKm>200||!Number.isFinite(b.maxRunMinutes)||b.maxRunMinutes<20||b.maxRunMinutes>(trail?MAX_TRAIL_SESSION_MINUTES:180))return false;
  if(program.version!=='hybrid-16-v1'&&(typeof b.time!=='string'||!/^([01]\d|2[0-3]):[0-5]\d$/.test(b.time)||validateSchedule(b,program.start)))return false;
  if(modern&&validatePlan(b))return false;
  let expected;try{expected=buildProgram(b,program.start);}catch{return false;}

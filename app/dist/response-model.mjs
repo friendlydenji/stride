@@ -30,7 +30,7 @@ const source=s=>String(s||'').trim().toLowerCase();
 const manual=isManual;
 const morning=c=>manual(c)&&finite(c.fatigue)&&c.fatigue>=1&&c.fatigue<=5&&finite(c.soreness)&&c.soreness>=0&&c.soreness<=10;
 const observedMorning=c=>manual(c)&&['fatigue','soreness','sleep','rhr','hrv'].some(k=>finite(c[k]));
-export const targetEffort=s=>s.type==='strength'?(s.dose?.rpe||s.targetRpe||6):s.runKind==='tempo'?7:s.runKind==='interval'?8:s.runKind==='marathon'?5:s.type==='run'?4:s.type==='cross'?(s.targetRpe||4):2;
+export const targetEffort=s=>s.type==='strength'?(s.dose?.rpe||s.targetRpe||6):s.runKind==='tempo'?7:s.runKind==='interval'?8:(s.runKind==='marathon'||s.runKind==='hill')?5:s.type==='run'?4:s.type==='cross'?(s.targetRpe||4):2;
 function cohort(c,metric){return metric==='hrv'?`${c.metric||''}|${source(c.device)}`:source(c.rhrSource);}
 export function personalBaseline(state,date,metric,c=state.checkins[date]){
  if(!c||metric==='hrv'&&(!source(c.device)||!['RMSSD','SDNN'].includes(c.metric)))return null;

@@ -23,3 +23,21 @@ Product thresholds below are design choices unless a standard or a published met
 | Training progression | Compare recorded distance and longest run in adjacent 28-day windows. Report matching planned runs in the last 28 days, existing 42-day training-load slope and adjacent 7-day trail ascent. Report pain context instead when pain was recorded in the last seven days. |
 | Vertical training load | Trail or hiking with at least 300 m ascent or descent, at least 40 min and RPE ≥5 meets the vertical-load rule. |
 | Possible benchmark | Pain-free non-trail run, RPE ≥8, within ±3% of 5K, 10K, half marathon or marathon with valid elapsed time and VDOT. The user explicitly confirms benchmark status. |
+
+
+## Trail and ultra plans
+
+These thresholds are product design values.
+
+| Goal | Entry minutes/week | Base preparation weeks | Weekly minutes cap | Long run cap | Weekly ascent cap | Deload / taper |
+|---|---:|---:|---:|---:|---:|---|
+| Trail 25 km | 180 | 12 | 540 | 210 min | 1,200 m | Every 4th week / 2 weeks |
+| Trail 50 km | 240 | 16 | 660 | 270 min | 2,000 m | Every 4th week / 2 weeks |
+| Trail 100 km | 300 | 20 | 780 | 300 min | 3,000 m | Every 3rd week / 3 weeks |
+| Trail 100 mile | 360 | 24 | 900 | 330 min | 4,000 m | Every 3rd week / 3 weeks |
+
+- Entry longest-run time is one third of weekly entry minutes. Foundation weeks use the larger of the weekly-time and longest-run gaps at 7% growth, rounded up and capped at 16. The minimum accepted duration is preparation plus foundation, within a 48-week trail limit.
+- Each loading week grows the peak time and ascent budgets by up to 7% during foundation and 10% thereafter. Deloads use 80% of the preceding peak. The next loading week uses that peak as the reference. Two-week taper uses 75% and 55%. Three-week taper uses 80%, 65% and 50%.
+- A measured zero starts at 30 minutes/week, a 20-minute long-session cap and 30 m/week for the respective zero fields. The ascent allocation applies to hill and long endurance days. It is a plan target.
+- Back-to-back runs start at 50 km and require four running days plus next-day availability. They are scheduled on loading weeks after foundation. If the pair crosses a week boundary, the next week also has to be a loading week. The 50 km pair is capped at 240 + 150 min, with second-run caps of 180 min for 100 km and 210 min for 100 mile.
+- The profile's per-run time cap and available days can reduce scheduled time. Trail session targets use duration, ascent and effort. Road pace and finish times are unavailable for trail goals.

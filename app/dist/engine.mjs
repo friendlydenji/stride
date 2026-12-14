@@ -1,3 +1,4 @@
+import {isTrailGoal,MAX_TRAIL_SESSION_MINUTES} from './foundation.mjs?v=0.12.0';
 import {validateActivityDetails} from './activity-backup.mjs?v=0.12.0';
 import {validateRaceSnapshots} from './race-snapshots.mjs?v=0.12.0';
 import {buildProgram,validProgram,PROGRAM_VERSION,PROGRAM_EXERCISES,strengthItems,strengthMinutes,planWeeks,planDays,validatePlan} from './program.mjs?v=0.12.0';
@@ -26,6 +27,8 @@ export const RUN_TYPES={
   marathon:{name:'Marathon pace',vi:'Controlled marathon effort',effort:'5–6/10',purpose:'Practice controlled goal-distance effort using the current fitness anchor.'},
   tempo:{name:'Tempo',vi:'Controlled sustained running',effort:'6–7/10',purpose:'Run at a controlled effort, speaking in short phrases.'},
   interval:{name:'Interval',vi:'Fast repetitions with recovery',effort:'7–8/10 during work',purpose:'Short fast efforts with walking or jogging recovery; no maximal sprinting.'},
+  hill:{name:'Hill session',vi:'Controlled uphill running or hiking',effort:'4–5/10',purpose:'Keep the uphill effort controlled and descend easily.'},
+  b2b:{name:'Back-to-back easy run',vi:'Easy endurance the day after the long run',effort:'2–4/10',purpose:'Keep the second run easy. Use the current recovery assessment to set the duration.'},
   runwalk:{name:'Run / walk',vi:'Build or return to running',effort:'2–4/10 while running',purpose:'Alternate easy running and walking; monitor the session and next-morning response.'}
 };
 export function formatPace(value){if(!Number.isFinite(value))return null;const seconds=Math.round(value*60);return `${Math.floor(seconds/60)}:${String(seconds%60).padStart(2,'0')}`;}
@@ -102,7 +105,9 @@ export function baseSessions(state,date){
     const sameRun=item.type==='run'&&original&&(original.runKind||original.kind)===requestedKind;
     const shortQuality=item.type==='run'&&['tempo','interval','marathon'].includes(requestedKind)&&minutes<25,runKind=shortQuality?'easy':requestedKind;
     const quality=shortQuality?null:Object.hasOwn(item,'quality')?item.quality:sameRun?original.quality:null;
-    return {id:date,date,type:item.type,minutes,title:item.title||(item.type==='run'?shortQuality?'Easy · short duration':RUN_TYPES[runKind]?.name||'Running':item.type==='strength'?`Calisthenics ${variant} + isometric`:item.type==='cross'?'Cross-training':'Recovery'),time:item.time||state.times[date]||state.profile.time,runKind:item.type==='run'?runKind:null,plannedRunKind:item.type==='run'?requestedKind:null,quality:quality||null,walkRun:item.type==='run'&&program.baseline.runWalkEntry&&w<8,strengthVariant:item.type==='strength'?variant:null,dose:{...week.dose,...item.dose},week:w,phaseName:week.phaseName,deload:week.deload,provisional:w>0,reduced:false,baselinePace:program.baseline.pace,sessionKey:item.key||'session-'+index,isPrimary:index===0,dayEdited:!!edit,note:edit?.note||'',...(shortQuality?{qualityReplaced:true,reason:'Sessions under 25 minutes switch to easy to allow warm-up and cool-down.'}:{})};
+    const trail=item.type==='run'&&(program.version==='goal-plan-v4'||item.trail||['hill','b2b'].includes(runKind));
+    const ascent=Number.isFinite(item.ascentMetres)?item.ascentMetres:sameRun?original.ascentMetres:null;
+    return {id:date,date,type:item.type,minutes,title:item.title||(item.type==='run'?shortQuality?'Easy · short duration':RUN_TYPES[runKind]?.name||'Running':item.type==='strength'?`Calisthenics ${variant} + isometric`:item.type==='cross'?'Cross-training':'Recovery'),time:item.time||state.times[date]||state.profile.time,runKind:item.type==='run'?runKind:null,plannedRunKind:item.type==='run'?requestedKind:null,quality:quality||null,...(trail?{trail:true,ascentMetres:ascent??null}:{}),walkRun:item.type==='run'&&program.baseline.runWalkEntry&&w<8,strengthVariant:item.type==='strength'?variant:null,dose:{...week.dose,...item.dose},week:w,phaseName:week.phaseName,deload:week.deload,provisional:w>0,reduced:false,baselinePace:program.baseline.pace,sessionKey:item.key||'session-'+index,isPrimary:index===0,dayEdited:!!edit,note:edit?.note||'',...(shortQuality?{qualityReplaced:true,reason:'Sessions under 25 minutes switch to easy to allow warm-up and cool-down.'}:{})};
   });
 }
 export function baseSession(state,date,key){const sessions=baseSessions(state,date);return key?sessions.find(s=>s.sessionKey===key)||null:sessions[0]||null;}
@@ -145,7 +150,7 @@ export function sessionFor(state,date,options={}) {
     const since=state.profile.returnSince||state.profile.clearedOn||date,bridgeWeek=Math.max(0,Math.floor(daysBetween(since,date)/7)),cap=20+3*bridgeWeek;
     if(returningToRun(state,date)||s.minutes>cap)s={...s,minutes:Math.min(s.minutes,cap),runKind:'runwalk',walkRun:true,returnBridge:true,reason:'Return-to-run bridge: use a separate cap rather than jumping to the later plan load.'};
   }
-  if(s.type==='run'&&['tempo','interval','marathon'].includes(s.runKind)&&(s.reduced||s.shortened&&s.minutes<25))s={...s,runKind:'easy',title:'Easy · reduced load',qualityReplaced:true,reason:'Recovery or available time does not support the quality session.'};
+  if(s.type==='run'&&['tempo','interval','marathon','hill'].includes(s.runKind)&&(s.reduced||s.shortened&&s.minutes<25))s={...s,runKind:'easy',title:'Easy · reduced load',qualityReplaced:true,reason:'Recovery or available time does not support the quality session.'};
   s=reconcileActivity(state,date,s);
   if(s.type==='strength'){
     if(s.reduced||s.shortened)s={...s,dose:{...s.dose,rpe:Math.min(5,s.dose?.rpe||5)}};
@@ -173,7 +178,7 @@ function dayContextFor(state,date,current){
 function doseCandidates(state,s){
   const base={key:'base',label:'Keep current dose',minutes:s.minutes,runKind:s.runKind,targetRpe:targetEffort(s)},candidates=[base];
   if(s.type==='run'){
-    for(const factor of [.65,.8,1.05,1.1]){const minutes=Math.round(s.minutes*factor);if(minutes<15||minutes>Math.min(state.profile.maxRunMinutes||120,state.checkins[s.date]?.available??240))continue;const runKind=minutes<25&&['tempo','interval','marathon'].includes(s.runKind)?'easy':s.runKind;candidates.push({key:'run-'+factor,label:`${minutes} min ${runKind}`,minutes,runKind,targetRpe:targetEffort({...s,runKind})});}
+    for(const factor of s.trail?[.65,.8]:[.65,.8,1.05,1.1]){const minutes=Math.round(s.minutes*factor);if(minutes<15||minutes>Math.min(state.profile.maxRunMinutes||120,state.checkins[s.date]?.available??240))continue;const runKind=minutes<25&&['tempo','interval','marathon'].includes(s.runKind)?'easy':s.runKind;candidates.push({key:'run-'+factor,label:`${minutes} min ${runKind}`,minutes,runKind,targetRpe:targetEffort({...s,runKind})});}
     if(['tempo','interval','marathon'].includes(s.runKind))candidates.push({key:'easy',label:'Switch quality session to easy',minutes:s.minutes,runKind:'easy',targetRpe:4});
   }else{
     for(const learnedDose of ['fewerReps','lessSets','extraSet']){
@@ -198,8 +203,28 @@ export function exercisesFor(state,s){
     return {...e,sets,reps,holdSeconds,dose:e.kind==='iso'?`${sets} × ${holdSeconds} sec${e.unilateral?' / side':''}`:`${sets} × ${reps} reps${e.unilateral?' / side':''}`};
   });
 }
+function trailPrescription(s){
+ const kind=s.runKind||'easy', meta=RUN_TYPES[kind]||RUN_TYPES.easy,total=s.minutes;
+ const warm=Math.min(5,Math.floor(total/2)),cool=Math.min(5,total-warm),main=total-warm-cool;
+ const block=(label,minutes,role,detail)=>({label,minutes,role,detail,paceRange:null,targetDistanceKm:null});
+ const effort=kind==='hill'?RUN_TYPES.hill:kind==='b2b'?RUN_TYPES.b2b:meta;
+ const blocks=[block('Walk / easy jog warm-up',warm,'warmup','Start at an easy effort.')];
+ if(main>0){
+  if(kind==='hill'&&qualityValid(s.quality,kind)&&s.quality.reps*s.quality.work+(s.quality.reps-1)*s.quality.recovery<=main){
+   const {reps,work,recovery}=s.quality,used=reps*work+(reps-1)*recovery;
+   blocks.push({...block('Controlled hill repetitions',used,'work',effort.purpose),reps,workMinutes:work,recoveryMinutes:recovery});
+   if(main>used)blocks.push(block('Additional easy running',main-used,'easy','Use an easy effort.'));
+  }else blocks.push(block(effort.name,main,'work',effort.purpose));
+ }
+ blocks.push(block('Walk / easy jog cool-down',cool,'cooldown','Finish at an easy effort.'));
+ const ascentMetres=Number.isFinite(s.ascentMetres)?
+  Math.floor(s.ascentMetres*Math.min(1,total/(s.original?.minutes||total||1))):null;
+ return {kind,...effort,trail:true,ascentMetres,paceText:null,paceRange:null,paceValue:null,total,blocks,targetDistanceKm:null};
+}
+
 export function runPrescription(state,s){
  if(s.type!=='run')return null;
+ if(s.trail||['hill','b2b'].includes(s.runKind))return trailPrescription(s);
  if(['tempo','interval','marathon'].includes(s.runKind)&&s.minutes<25)return runPrescription(state,{...s,runKind:'easy'});
  const kind=s.runKind||'easy',meta=RUN_TYPES[kind]||RUN_TYPES.easy,quality=['tempo','interval','marathon'].includes(kind),total=s.minutes;
  const warm=Math.min(quality?8:5,Math.floor(total/2)),cool=Math.min(5,total-warm),main=Math.max(0,total-warm-cool),modern=!!programFor(state).baseline.plan;
@@ -314,7 +339,7 @@ export function validateCheckin(c){
   if(!absent(c.available)&&(!Number.isFinite(c.available)||c.available<0||c.available>240))return 'Available time must be 0–240 minutes.';
   return null;
 }
-function qualityValid(q,kind){return !!q&&typeof q==='object'&&!Array.isArray(q)&&['tempo','interval','marathon'].includes(kind)&&(!q.kind||q.kind===kind)&&Number.isInteger(q.reps)&&q.reps>=1&&q.reps<=30&&Number.isFinite(q.work)&&q.work>=.25&&q.work<=60&&Number.isFinite(q.recovery)&&q.recovery>=0&&q.recovery<=30;}
+function qualityValid(q,kind){return !!q&&typeof q==='object'&&!Array.isArray(q)&&['tempo','interval','marathon','hill'].includes(kind)&&(!q.kind||q.kind===kind)&&Number.isInteger(q.reps)&&q.reps>=1&&q.reps<=30&&Number.isFinite(q.work)&&q.work>=.25&&q.work<=60&&Number.isFinite(q.recovery)&&q.recovery>=0&&q.recovery<=30;}
 export function validateDayEdit(edit){
  if(!edit||!Array.isArray(edit.sessions)||edit.sessions.length>4)return 'Each day supports at most four planned activities.';
  if(edit.note!=null&&(typeof edit.note!=='string'||edit.note.length>500))return 'Day note is too long.';
@@ -322,7 +347,10 @@ export function validateDayEdit(edit){
  for(const s of edit.sessions){
   if(!s||!['run','strength','cross','recovery'].includes(s.type)||typeof s.key!=='string'||!/^[\w:-]{1,100}$/.test(s.key)||keys.has(s.key))return 'Invalid activity or session key.';
   keys.add(s.key);
-  if(!Number.isFinite(s.minutes)||s.minutes<1||s.minutes>240)return 'Each activity must be 1–240 minutes.';
+  if(!Number.isFinite(s.minutes)||s.minutes<1||s.minutes>(s.type==='run'&&(s.trail||['hill','b2b'].includes(s.runKind||s.kind))?MAX_TRAIL_SESSION_MINUTES:240))return s.type==='run'&&(s.trail||['hill','b2b'].includes(s.runKind||s.kind))?'Trail activities must be 1–330 minutes.':'Each activity must be 1–240 minutes.';
+  if(s.trail!=null&&(s.type!=='run'||typeof s.trail!=='boolean'))return 'Invalid trail session.';
+  if(s.ascentMetres!=null&&(s.type!=='run'||!Number.isInteger(s.ascentMetres)||s.ascentMetres<0||s.ascentMetres>4000))
+   return 'Ascent must be a whole number from 0 to 4,000 metres.';
   if(s.time&&!/^([01]\d|2[0-3]):[0-5]\d$/.test(s.time))return 'Invalid activity time.';
   if(s.type==='run'&&!Object.hasOwn(RUN_TYPES,s.runKind||s.kind))return 'Choose a valid run type.';
   if(s.quality!=null&&(s.type!=='run'||!qualityValid(s.quality,s.runKind||s.kind)))return 'Invalid quality-session repetitions or recovery.';
@@ -347,7 +375,7 @@ export function validateBackup(data){
   if(data.learning!=null&&(!record(data.learning)||typeof data.learning.enabled!=='boolean'))return 'Invalid personal-model settings.';
   if(data.program&&!validProgram(data.program))return 'The saved baseline plan is altered or invalid.';
   if(![false,true].includes(p.kneeHold)||!validTime(p.time)||!['new','regular'].includes(p.experience)||!Number.isInteger(p.weeklyRuns)||p.weeklyRuns<(p.plan?.goal==='strength'?0:1)||p.weeklyRuns>7||(p.weeklyKm!=null&&!between(p.weeklyKm,0,200))||(p.maxHr!=null&&!between(p.maxHr,120,230))||validateSchedule(p,data.start)||validatePlan(p))return 'Invalid profile data in the backup.';
-  for(const [key,min,max] of [['height',100,230],['weight',25,250],['pace',3,20]])if(!(p[key]===null&&!data.onboarded)&&!between(p[key],min,max))return 'Invalid profile measurements.';
+  for(const [key,min,max] of [['height',100,230],['weight',25,250],['pace',3,20]])if(!(p[key]===null&&(!data.onboarded||key==='pace'&&isTrailGoal(p.plan?.goal)))&&!between(p[key],min,max))return 'Invalid profile measurements.';
   for(const k of ['checkins','logs','skips','moves','times','reviews'])if(!record(data[k])||Object.keys(data[k]).length>10000)return 'Invalid history data.';
   for(const [d,l] of Object.entries(data.logs))if(!validDate(d)||!record(l))return 'Invalid activity log.';
   for(const [d,c] of Object.entries(data.checkins))if(!validDate(d)||!record(c)||validateCheckin(c))return 'Invalid check-in in the backup.';
