@@ -1,4 +1,4 @@
-import {activityEntries,isManual} from './records.mjs?v=0.11.0';
+import {activityEntries,isManual} from './records.mjs?v=0.12.0';
 export const ACTIVITY_MODEL_VERSION='activity-role-gaussian-1';
 export const ROLES={auto:'Detect automatically',easy:'Easy',long:'Long / endurance',quality:'Hard / quality session',strength:'Strength',recovery:'Recovery',other:'Other'};
 const ANALYSIS_ROLE={interval:'quality',tempo:'quality',long:'long',easy:'easy'};

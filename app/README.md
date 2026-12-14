@@ -1,6 +1,8 @@
-# Stride v0.11.0
+# Stride v0.12.0
 
-Goal-based running, calisthenics and isometric training with an English UI, local activity imports and transparent pace estimates.
+Goal-based running, calisthenics and isometric training with an English and Vietnamese UI, local activity imports and transparent pace estimates.
+
+Choose **English** or **Tiếng Việt** in the header. Stride remembers the language on this device and uses the selected locale for displayed dates and numbers.
 
 ## Plan setup
 
@@ -47,6 +49,6 @@ Web history is saved in localStorage; native uses Capacitor Preferences. There i
 
 ## Verification and limits
 
-The 31 test files cover legacy restoration, variable plans, progression, model chronology, VDOT arithmetic/calibration, activity formats/units, interval comparison, duplicates, import UI and escaping, required feedback, source preservation, backup roundtrips and offline routing. OAuth tests use a fake provider. Real-user prediction accuracy, native device behavior and live Strava access have not been validated. No native APK/IPA has been compiled or signed. Browser visual verification depends on the available preview tooling.
+The 32 test files cover legacy restoration, variable plans, progression, model chronology, VDOT arithmetic/calibration, activity formats/units, interval comparison, duplicates, import UI and escaping, required feedback, source preservation, backup roundtrips and offline routing. OAuth tests use a fake provider. Real-user prediction accuracy, native device behavior and live Strava access have not been validated. No native APK/IPA has been compiled or signed. Browser visual verification depends on the available preview tooling.
 
 [CHANGELOG-v0.8.md](CHANGELOG-v0.8.md) records the request, implementation decisions and delivery scope. Earlier changelogs retain historical context.

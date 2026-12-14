@@ -1,9 +1,9 @@
-import {raceEvidence} from './race-snapshots.mjs?v=0.11.0';
-import {activityEntries} from './records.mjs?v=0.11.0';
-import {empiricalRacePrediction,RACE_MODEL_VERSION} from './race-population.mjs?v=0.11.0';
+import {raceEvidence} from './race-snapshots.mjs?v=0.12.0';
+import {activityEntries} from './records.mjs?v=0.12.0';
+import {empiricalRacePrediction,RACE_MODEL_VERSION} from './race-population.mjs?v=0.12.0';
 
 // Daniels–Gilbert performance equations; see VDOT.md for units and limits.
-export const VDOT_VERSION='daniels-gilbert-1 + race-volume-residual-2 + personal-conversion-2';
+export const VDOT_VERSION='daniels-gilbert-1 + race-volume-residual-2 + personal-residual-1';
 export const GOAL_DISTANCES={'5k':5,'10k':10,hm:21.0975,fm:42.195};
 export const oxygenCost=v=>-4.60+.182258*v+.000104*v*v;
 export const sustainableFraction=t=>.8+.1894393*Math.exp(-.012778*t)+.2989558*Math.exp(-.1932605*t);
@@ -37,7 +37,9 @@ function benchmarkRows(state,date){
   // Elapsed race time, including stops, is required. Never silently substitute moving time.
   const time=log.benchmarkTimeMinutes??log.elapsedMinutes??(log.origin==='user_file'?null:log.minutes);
   if(vdotFromRace(log.distance,time)==null)continue;
-  rows.push({id,date:day,distanceKm:log.distance,timeMinutes:time,source:log.origin==='user_file'?'Confirmed file race / time trial':'Confirmed race / time trial'});
+  const recorded = Date.parse(log.savedAt);
+  const availableDate = finite(recorded)?new Date(recorded+7*3600000).toISOString().slice(0,10):day;
+  rows.push({id,date:day,availableDate,distanceKm:log.distance,timeMinutes:time,source:log.origin==='user_file'?'Confirmed file race / time trial':'Confirmed race / time trial'});
  }
  rows.sort((a,b)=>a.date.localeCompare(b.date)||a.id.localeCompare(b.id));
  // A profile entry and an imported copy of the same result count once.
@@ -127,15 +129,15 @@ export function runningVolumeFor(state,date){
 function raceEstimate(state,date,fitness,goal){
  const distance=GOAL_DISTANCES[goal],score=fitness.vdot??fitness.paceAnchorVdot,raw=timeForDistance(score,distance),volume=runningVolumeFor(state,date),empirical=empiricalRacePrediction({goal,sourceKm:fitness.benchmark?.distanceKm,sourceMinutes:fitness.benchmark?.timeMinutes,weeklyKm:volume.weeklyKm,rawMinutes:raw,provisional:fitness.provisional});
  const baselineMethod=empirical.applied?empirical.version:'vdot';
- const ratio=fitness.benchmark&&distance?distance/fitness.benchmark.distanceKm:1;
- const comparable=!!fitness.benchmark&&!fitness.provisional;
- const candidate=comparable&&fitness.calibration.samples>=2?Math.exp(fitness.calibration.candidateBeta*Math.log(ratio)):null;
- const evidence=candidate==null||!state.raceSnapshots?.length?null:raceEvidence(state.raceSnapshots,benchmarkRows(state,date),{date,goal,baselineMethod});
- const personal=!!evidence?.passed;
- const correction=personal?candidate:empirical.factor;
- return {raw,timeMinutes:raw*correction,correction,volume,empirical:{...empirical,used:empirical.applied&&!personal},personal,
-  baselineMethod,baselineVariant:empirical.applied?empirical.method:null,baselineMinutes:raw*empirical.factor,personalMinutes:candidate==null?null:raw*candidate,evidence,
-  method:personal?'Personal conversion validated on saved race forecasts':empirical.applied?(empirical.method==='volume'?'Race + weekly-volume forecast':'Population fallback forecast'):'Current equivalent performance'};
+ const baselineMinutes=raw*empirical.factor;
+ const evidence=fitness.benchmark&&!fitness.provisional&&state.raceSnapshots?.length
+  ? raceEvidence(state.raceSnapshots,benchmarkRows(state,date),{date,goal,baselineMethod}) : null;
+ const personal=!!evidence?.races&&Math.abs(evidence.factor-1)>1e-12;
+ const correction=empirical.factor*(personal?evidence.factor:1);
+ const baselineLabel=empirical.applied?(empirical.method==='volume'?'Race + weekly-volume forecast':'Population fallback forecast'):'Current equivalent performance';
+ return {raw,timeMinutes:raw*correction,correction,volume,empirical:{...empirical,used:empirical.applied},personal,
+  baselineMethod,baselineVariant:empirical.applied?empirical.method:null,baselineMinutes,personalMinutes:personal?raw*correction:null,evidence,
+  method:personal?baselineLabel+' with personal adjustment':baselineLabel};
 }
 
 export function trainingPaces(state,date){
@@ -152,9 +154,10 @@ export function forecastFor(state,date){
  if(!distanceKm)return {...fitness,goal,distanceKm:null,timeMinutes:null,rangeMinutes:null,pace:null,eligible:false,reason:goal==='strength'?'Strength progression is measured by exercise level, sets and repetitions; no finish time applies.':'Choose a race-distance goal to display an equivalent finish-time estimate.'};
  if(score==null)return {...fitness,goal,distanceKm,timeMinutes:null,rangeMinutes:null,pace:null,eligible:false};
  const estimate=raceEstimate(state,date,fitness,goal),raw=estimate.raw,correction=estimate.correction,timeMinutes=estimate.timeMinutes;
- const suppressed = goal==='hm' && estimate.volume.weeklyKm>=100;
+ const suppressed = goal==='hm' && estimate.empirical.used && estimate.volume.weeklyKm>=100;
+ const calibratedRange = estimate.empirical.used && !estimate.personal ? estimate.empirical.rangeMinutes : null;
  const spread=fitness.vdot==null?.25:fitness.provisional?.20:goal==='fm'?.12:goal==='hm'?.08:.05;
- return {...fitness,goal,distanceKm,timeMinutes,rangeMinutes:suppressed?null:estimate.empirical.used&&estimate.empirical.rangeMinutes?estimate.empirical.rangeMinutes:[timeMinutes*(1-spread),timeMinutes*(1+spread)],pace:timeMinutes/distanceKm,eligible:!fitness.provisional,rawTimeMinutes:raw,correctionFactor:correction,baselineMethod:estimate.baselineMethod,baselineVariant:estimate.baselineVariant,baselineMinutes:estimate.baselineMinutes,personalMinutes:estimate.personalMinutes,personalEvidence:estimate.evidence,rangeLabel:suppressed?'Range unavailable at 100 km/week or more':estimate.empirical.used&&estimate.empirical.rangeMinutes?'Survey-calibrated range; individual results may vary':'Illustrative planning range, not a statistical confidence interval',forecastType:estimate.method,empirical:estimate.empirical,volume:estimate.volume,modelVersion:RACE_MODEL_VERSION,reason:(fitness.vdot==null?'Provisional scenario from easy pace, not a race-based prediction. ':fitness.reason+' ')+(estimate.empirical.used?(estimate.empirical.reason+' '+(estimate.empirical.method==='volume'?`Source: ${estimate.volume.source}. `:'')):!estimate.personal&&['hm','fm'].includes(goal)?estimate.empirical.reason+' ':'')+'This is current equivalent performance, not a promised result after completing the plan. The plan length does not manufacture a fitness improvement; training history and future benchmark results update the estimate.'};
+ return {...fitness,goal,distanceKm,timeMinutes,rangeMinutes:suppressed?null:calibratedRange?calibratedRange:[timeMinutes*(1-spread),timeMinutes*(1+spread)],pace:timeMinutes/distanceKm,eligible:!fitness.provisional,rawTimeMinutes:raw,correctionFactor:correction,baselineMethod:estimate.baselineMethod,baselineVariant:estimate.baselineVariant,baselineMinutes:estimate.baselineMinutes,personalMinutes:estimate.personalMinutes,personalEvidence:estimate.evidence,rangeLabel:suppressed?'Range unavailable at 100 km/week or more':calibratedRange?'Survey-calibrated range; individual results may vary':'Illustrative planning range, not a statistical confidence interval',forecastType:estimate.method,empirical:estimate.empirical,volume:estimate.volume,modelVersion:RACE_MODEL_VERSION,reason:(fitness.vdot==null?'Provisional scenario from easy pace, not a race-based prediction. ':fitness.reason+' ')+(estimate.empirical.used?(estimate.empirical.reason+' '+(estimate.empirical.method==='volume'?`Source: ${estimate.volume.source}. `:'')):!estimate.personal&&['hm','fm'].includes(goal)?estimate.empirical.reason+' ':'')+(estimate.personal?`Personal adjustment: ${((estimate.evidence.factor-1)*100).toFixed(1)}% from ${estimate.evidence.races} recorded race result(s). `:'')+'This is current equivalent performance, not a promised result after completing the plan. The plan length does not manufacture a fitness improvement; training history and future benchmark results update the estimate.'};
 }
 export function formatDuration(minutes){if(!finite(minutes))return '—';const total=Math.round(minutes*60),hours=Math.floor(total/3600),mins=Math.floor((total%3600)/60),seconds=total%60;return hours?`${hours}:${String(mins).padStart(2,'0')}:${String(seconds).padStart(2,'0')}`:`${mins}:${String(seconds).padStart(2,'0')}`;}
 

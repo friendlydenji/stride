@@ -1,4 +1,4 @@
-import {baselines,validateCheckin} from './engine.mjs?v=0.11.0';
+import {baselines,validateCheckin} from './engine.mjs?v=0.12.0';
 
 export const RECOVERY_RULES=Object.freeze({baselineDays:14,rhrAbove:7,hrvBelow:0.8,revisions:5});
 export const RECOVERY_FIELDS=['rhr','rhrSource','hrv','metric','device'];

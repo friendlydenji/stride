@@ -1,4 +1,4 @@
-import {activityEntries,activitiesOn,isManual} from './records.mjs?v=0.11.0';
+import {activityEntries,activitiesOn,isManual} from './records.mjs?v=0.12.0';
 // Individual, supervised load-response regression. Associations, not causal or medical claims.
 // No population data, simulated training data, API calls or learned text labels enter this model.
 export const RESPONSE_VERSION='personal-response-ridge-2';

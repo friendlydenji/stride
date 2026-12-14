@@ -102,3 +102,20 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .track-chart { margin: 0.75rem 0 0; }
 .track-chart svg { width: 100%; max-width: 35rem; display: block; }
 .track-chart figcaption { font-size: 0.85rem; }
+
+.language-picker { display: flex; align-items: center; gap: .4rem; }
+.language-picker select {
+  min-height: 2.25rem;
+  max-width: 100%;
+  border: 1px solid #ccd2db;
+  border-radius: .55rem;
+  background: #fff;
+  color: #252b3b;
+  padding: .3rem .45rem;
+  font: inherit;
+  font-size: .875rem;
+}
+.language-label { font-size: .875rem; }
+@media (max-width: 680px) {
+  .language-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}

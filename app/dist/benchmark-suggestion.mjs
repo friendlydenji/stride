@@ -1,4 +1,4 @@
-import {fitnessFor,GOAL_DISTANCES,vdotFromRace} from './vdot.mjs?v=0.11.0';
+import {fitnessFor,GOAL_DISTANCES,vdotFromRace} from './vdot.mjs?v=0.12.0';
 
 export const BENCHMARK_RULES=Object.freeze({distanceTolerance:.03,minimumRpe:8});
 

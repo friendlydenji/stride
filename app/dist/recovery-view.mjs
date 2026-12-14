@@ -1,8 +1,9 @@
-import {esc,field,select} from './form-fields.mjs?v=0.11.0';
-import {RECOVERY_RULES} from './recovery-context.mjs?v=0.11.0';
+import {html,t as translate} from './i18n.mjs?v=0.12.0';
+import {esc,field,select} from './form-fields.mjs?v=0.12.0';
+import {RECOVERY_RULES} from './recovery-context.mjs?v=0.12.0';
 
 export function recoveryFields(reading={}) {
-  return `<fieldset class="benchmark-fields"><legend>Night before · optional</legend>
+  return html`<fieldset class="benchmark-fields"><legend>Night before · optional</legend>
   <p class="prescription-note">Use the morning-of-activity reading. Values are shared with the check-in for this date.</p>
   <div class="form-grid">
   ${field('Resting heart rate (bpm)','rhr',reading.rhr??'','type="number" min="25" max="220" step="any"')}
@@ -14,10 +15,10 @@ export function recoveryFields(reading={}) {
 }
 
 export function recoveryMarkup(snapshot) {
-  if(!snapshot)return '<p class="prescription-note">No morning-of-activity resting HR or HRV was recorded.</p>';
+  if(!snapshot)return html`<p class="prescription-note">No morning-of-activity resting HR or HRV was recorded.</p>`;
   const target=RECOVERY_RULES.baselineDays, {rhr,hrv,rhrDelta,hrvRatio,baselineCounts}=snapshot;
-  const count=kind=>`${esc(baselineCounts?.[kind]??0)}/${target} days`;
-  const rhrText=rhr==null?'Resting HR missing.':`Resting HR ${esc(rhr)} bpm · ${count('rhr')} · ${rhrDelta==null?'baseline unavailable':`${rhrDelta>=0?'+':''}${esc(rhrDelta)} bpm vs baseline`}.`;
-  const hrvText=hrv==null?'HRV missing.':`HRV ${esc(hrv)} ms · ${count('hrv')} · ${hrvRatio==null?'matching baseline unavailable':`${Math.round(hrvRatio*100)}% of baseline`}.`;
-  return `<section class="comparison-card"><h3>Morning-of-activity reading</h3><p>${rhrText}</p><p>${hrvText}</p></section>`;
+  const count=kind=>translate(`${baselineCounts?.[kind]??0}/${target} days`);
+  const rhrText=rhr==null?'Resting HR missing.':`Resting HR ${rhr} bpm · ${count('rhr')} · ${rhrDelta==null?translate('baseline unavailable'):translate(`${rhrDelta>=0?'+':''}${rhrDelta} bpm vs baseline`)}.`;
+  const hrvText=hrv==null?'HRV missing.':`HRV ${hrv} ms · ${count('hrv')} · ${hrvRatio==null?translate('matching baseline unavailable'):translate(`${Math.round(hrvRatio*100)}% of baseline`)}.`;
+  return html`<section class="comparison-card"><h3>Morning-of-activity reading</h3><p>${esc(translate(rhrText))}</p><p>${esc(translate(hrvText))}</p></section>`;
 }

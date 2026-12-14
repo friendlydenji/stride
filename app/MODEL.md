@@ -4,7 +4,7 @@ The existing numeric response model continues learning session effort and next-d
 
 VDOT.md documents the separate race-equivalence model and its personal calibration. Confirmed road races/time trials with elapsed time establish the performance anchor. Ordinary easy training does not. Current equivalent finish times are not promised post-plan results. Cross-distance correction is fitted and tested chronologically before use; per-zone pace feedback is a bounded estimator with separate diagnostics. Workouts preserve pace/target snapshots when logged, so later learning does not rewrite what the runner was asked to do.
 
-Activity imports preserve provenance and missing measurements. Whole-run average pace does not validate tempo, interval or marathon work. Lap structure and appropriate terrain are required for segment pace review. IMPORTS.md details the comparison rules. The UI and current model reports are English; prior design history follows below.
+Activity imports preserve provenance and missing measurements. Whole-run average pace does not validate tempo, interval or marathon work. Lap structure and appropriate terrain are required for segment pace review. IMPORTS.md details the comparison rules. Model report exports use stable English keys. The interface supports English and Vietnamese.
 
 ## Training load (informational)
 

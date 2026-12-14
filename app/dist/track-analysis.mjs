@@ -1,10 +1,10 @@
 // Track analysis for imported GPX/TCX activities: stopped / walking / running segments and a session-type guess.
 // Pure and offline. Input points need time and coordinates or cumulative distance; hr and cadence (steps per minute per foot, or total spm) are optional.
 // Thresholds were tuned on four real recordings (easy, interval, tempo, long) from one runner; see test/track-analysis.test.mjs.
-import {analyzeEffort} from './effort-metrics.mjs?v=0.11.0';
-import {hasCoordinates,trackDistance} from './track-distance.mjs?v=0.11.0';
-import {analyzeTerrain,elevationTrack,TERRAIN_RULES} from './trail-analysis.mjs?v=0.11.0';
-import {buildSplits,buildProfile,packSplits} from './splits.mjs?v=0.11.0';
+import {analyzeEffort} from './effort-metrics.mjs?v=0.12.0';
+import {hasCoordinates,trackDistance} from './track-distance.mjs?v=0.12.0';
+import {analyzeTerrain,elevationTrack,TERRAIN_RULES} from './trail-analysis.mjs?v=0.12.0';
+import {buildSplits,buildProfile,packSplits} from './splits.mjs?v=0.12.0';
 export const ANALYSIS_VERSION='track-3';
 export const MIN_USABLE_SHARE=.8;
 export const TRACK_SAMPLE_MINIMUM=60;

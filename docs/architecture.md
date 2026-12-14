@@ -34,5 +34,9 @@ Save       → validate one candidate journal → activity log plus same-date ch
 ## Training load
 `training-load.mjs` smooths daily session-RPE load (manual and file-imported logs) into fitness, fatigue, form and weekly change; `load-view.mjs` renders the Progress card. Informational only: no model, plan or forecast reads it.
 
+## Language
+
+`i18n.mjs` selects English or Vietnamese at the UI boundary. `vi.mjs` contains Vietnamese display messages. Dates and numbers use the same selected locale. The preference is stored separately from the training journal, and workout data, notes, backups and model inputs retain their underlying values.
+
 ## Offline and tests
 `dist/sw.js` precaches the shell; `npm run assets:sync` regenerates its file list and `?v=` suffixes. `npm test` in `app/` runs the unit and UI tests (UI tests drive `app.mjs` with stubbed DOM globals).

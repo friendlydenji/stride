@@ -1,4 +1,4 @@
-import {flatEquivalentDistance} from './trail-analysis.mjs?v=0.11.0';
+import {flatEquivalentDistance} from './trail-analysis.mjs?v=0.12.0';
 
 export const PROFILE_LIMIT = 120;
 export const SPLIT_METRES = 1000;
