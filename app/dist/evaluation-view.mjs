@@ -1,4 +1,4 @@
-import {esc} from './form-fields.mjs?v=0.10.2';
+import {esc} from './form-fields.mjs?v=0.11.0';
 
 const label={execution:'Execution vs plan',intensity:'Intensity distribution',pacing:'Pacing',
   cardio:'Cardio',recovery:'Recovery context',terrain:'Terrain','terrain-detail':'Detailed terrain'};

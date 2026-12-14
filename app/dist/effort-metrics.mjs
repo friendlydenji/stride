@@ -3,7 +3,7 @@
 // Pure and offline. Input rows are index-aligned samples from track-analysis:
 //   {dt: seconds since previous sample, speed: m/s, hr: bpm|null, kind: 'run'|'walk'|'stop'}
 // Everything here is informational: it never sets paces, forecasts, VDOT or plan adjustments (see IMPORTS.md).
-import {oxygenCost} from './vdot.mjs?v=0.10.2';
+import {oxygenCost} from './vdot.mjs?v=0.11.0';
 
 export const MAX_HR_SENSITIVITY_BPM=5;
 export const EFFORT_VERSION='effort-1';

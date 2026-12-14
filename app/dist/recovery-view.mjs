@@ -1,5 +1,5 @@
-import {esc,field,select} from './form-fields.mjs?v=0.10.2';
-import {RECOVERY_RULES} from './recovery-context.mjs?v=0.10.2';
+import {esc,field,select} from './form-fields.mjs?v=0.11.0';
+import {RECOVERY_RULES} from './recovery-context.mjs?v=0.11.0';
 
 export function recoveryFields(reading={}) {
   return `<fieldset class="benchmark-fields"><legend>Night before · optional</legend>

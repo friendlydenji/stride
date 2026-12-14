@@ -1,7 +1,7 @@
-import {activityEntries,isManual} from './records.mjs?v=0.10.2';
-import {classifyActivity} from './activity-role.mjs?v=0.10.2';
-import {trainingLoad} from './training-load.mjs?v=0.10.2';
-import {contextFor,isRunningActivity} from './activity-scope.mjs?v=0.10.2';
+import {activityEntries,isManual} from './records.mjs?v=0.11.0';
+import {classifyActivity} from './activity-role.mjs?v=0.11.0';
+import {trainingLoad} from './training-load.mjs?v=0.11.0';
+import {contextFor,isRunningActivity} from './activity-scope.mjs?v=0.11.0';
 
 export const TREND_RULES=Object.freeze({
   minRuns:4,minSpanDays:21,durationTolerance:.25,trailVerticalTolerance:.25,verticalFloor:10,

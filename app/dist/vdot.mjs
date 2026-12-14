@@ -1,6 +1,6 @@
-import {raceEvidence} from './race-snapshots.mjs?v=0.10.2';
-import {activityEntries} from './records.mjs?v=0.10.2';
-import {empiricalRacePrediction,RACE_MODEL_VERSION} from './race-population.mjs?v=0.10.2';
+import {raceEvidence} from './race-snapshots.mjs?v=0.11.0';
+import {activityEntries} from './records.mjs?v=0.11.0';
+import {empiricalRacePrediction,RACE_MODEL_VERSION} from './race-population.mjs?v=0.11.0';
 
 // Daniels–Gilbert performance equations; see VDOT.md for units and limits.
 export const VDOT_VERSION='daniels-gilbert-1 + race-volume-residual-2 + personal-conversion-2';

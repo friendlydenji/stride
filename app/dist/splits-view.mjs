@@ -1,5 +1,5 @@
-import {activitySplits} from './splits.mjs?v=0.10.2';
-import {esc} from './form-fields.mjs?v=0.10.2';
+import {activitySplits} from './splits.mjs?v=0.11.0';
+import {esc} from './form-fields.mjs?v=0.11.0';
 
 function chart(profile, title, series) {
   const width=480, height=105, pad=10;

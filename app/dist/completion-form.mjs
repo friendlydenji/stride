@@ -1,9 +1,9 @@
-import {recoveryFields} from './recovery-view.mjs?v=0.10.2';
-import {exercisesFor, RUN_TYPES} from './engine.mjs?v=0.10.2';
-import {SPORTS, ROLES} from './activity-role.mjs?v=0.10.2';
-import {ASSESSMENTS} from './review-model.mjs?v=0.10.2';
-import {LADDERS, progressionFor} from './progression.mjs?v=0.10.2';
-import {esc, field, select} from './form-fields.mjs?v=0.10.2';
+import {recoveryFields} from './recovery-view.mjs?v=0.11.0';
+import {exercisesFor, RUN_TYPES} from './engine.mjs?v=0.11.0';
+import {SPORTS, ROLES} from './activity-role.mjs?v=0.11.0';
+import {ASSESSMENTS} from './review-model.mjs?v=0.11.0';
+import {LADDERS, progressionFor} from './progression.mjs?v=0.11.0';
+import {esc, field, select} from './form-fields.mjs?v=0.11.0';
 
 export function completionForm(state,{d,key,recordId,newId,add,s,fallback,old,actualType,actualSport}) {
  return `<form data-form="complete" data-date="${d}" data-session="${esc(key||fallback.sessionKey||'main')}" data-record="${esc(recordId||(!add&&s?.recordId)||'')}" data-new-id="${esc(newId||'')}" data-add="${add?'true':'false'}"><div class="form-grid">

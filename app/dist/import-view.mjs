@@ -1,11 +1,11 @@
-import {benchmarkMarkup} from './evaluation-view.mjs?v=0.10.2';
-import {recoveryFields} from './recovery-view.mjs?v=0.10.2';
-import {ACTIVITY_CONTEXTS,contextFor} from './activity-import.mjs?v=0.10.2';
-import {splitsMarkup,terrainMarkup} from './splits-view.mjs?v=0.10.2';
-import {SPORTS, ROLES} from './activity-role.mjs?v=0.10.2';
-import {ASSESSMENTS} from './review-model.mjs?v=0.10.2';
-import {esc, field, select} from './form-fields.mjs?v=0.10.2';
-import {heartRateZones} from './effort-metrics.mjs?v=0.10.2';
+import {benchmarkMarkup} from './evaluation-view.mjs?v=0.11.0';
+import {recoveryFields} from './recovery-view.mjs?v=0.11.0';
+import {ACTIVITY_CONTEXTS,contextFor} from './activity-import.mjs?v=0.11.0';
+import {splitsMarkup,terrainMarkup} from './splits-view.mjs?v=0.11.0';
+import {SPORTS, ROLES} from './activity-role.mjs?v=0.11.0';
+import {ASSESSMENTS} from './review-model.mjs?v=0.11.0';
+import {esc, field, select} from './form-fields.mjs?v=0.11.0';
+import {heartRateZones} from './effort-metrics.mjs?v=0.11.0';
 
 export function importActivityForm({a,planned,key,feedback,duplicate,defaultTime,profileMaxHr,reading,benchmark}) {
  return `<form data-form="import-activity"><div class="form-grid">

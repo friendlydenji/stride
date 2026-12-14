@@ -1,8 +1,8 @@
-import {isRunningActivity} from './activity-scope.mjs?v=0.10.2';
-import {classifyActivity} from './activity-role.mjs?v=0.10.2';
-import {comparableActivities,comparableSummary,enoughComparables} from './activity-trends.mjs?v=0.10.2';
-import {RECOVERY_RULES} from './recovery-context.mjs?v=0.10.2';
-import {activitySplits} from './splits.mjs?v=0.10.2';
+import {isRunningActivity} from './activity-scope.mjs?v=0.11.0';
+import {classifyActivity} from './activity-role.mjs?v=0.11.0';
+import {comparableActivities,comparableSummary,enoughComparables} from './activity-trends.mjs?v=0.11.0';
+import {RECOVERY_RULES} from './recovery-context.mjs?v=0.11.0';
+import {activitySplits} from './splits.mjs?v=0.11.0';
 
 export const EVALUATION_RULES=Object.freeze({below:.9,above:1.1,easyZoneShare:.2,pacingShift:.05});
 export const EVALUATION_BUDGET=2048;
@@ -100,7 +100,7 @@ export function evaluateActivity(state,entry) {
   }
   const evaluation={version:'activity-1',sections,notAssessed};
   // Keep a small receipt even when every optional observation is available.
-  while(JSON.stringify(evaluation).length>EVALUATION_BUDGET){
+  while(new TextEncoder().encode(JSON.stringify(evaluation)).length>EVALUATION_BUDGET){
     const optional=sections.find(item=>item.statements.length>1);
     if(!optional)break;
     optional.statements.pop();

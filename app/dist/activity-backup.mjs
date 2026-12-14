@@ -1,5 +1,5 @@
-import {activitySplits} from './splits.mjs?v=0.10.2';
-import {ACTIVITY_CONTEXTS} from './activity-scope.mjs?v=0.10.2';
+import {activitySplits} from './splits.mjs?v=0.11.0';
+import {ACTIVITY_CONTEXTS} from './activity-scope.mjs?v=0.11.0';
 
 const object=value=>value&&typeof value==='object'&&!Array.isArray(value);
 const number=value=>value==null||Number.isFinite(value);

@@ -1,12 +1,12 @@
 // User-selected files are parsed locally. No provider API or network access is used.
-import {analyzeTrack,compactAnalysis,TRACK_SAMPLE_MINIMUM,MIN_USABLE_SHARE} from './track-analysis.mjs?v=0.10.2';
-import {trackDistance,hasCoordinates} from './track-distance.mjs?v=0.10.2';
-import {elevationTrack} from './trail-analysis.mjs?v=0.10.2';
+import {analyzeTrack,compactAnalysis,TRACK_SAMPLE_MINIMUM,MIN_USABLE_SHARE} from './track-analysis.mjs?v=0.11.0';
+import {trackDistance,hasCoordinates} from './track-distance.mjs?v=0.11.0';
+import {elevationTrack} from './trail-analysis.mjs?v=0.11.0';
 export const IMPORT_LIMITS=Object.freeze({bytes:20*1024*1024,points:60000,activities:1000,laps:2000});
 const MAX_XML_NODES=150000;
 const reviewTracks=new WeakMap();
-import {contextFor} from './activity-scope.mjs?v=0.10.2';
-export {ACTIVITY_CONTEXTS,contextFor} from './activity-scope.mjs?v=0.10.2';
+import {contextFor} from './activity-scope.mjs?v=0.11.0';
+export {ACTIVITY_CONTEXTS,contextFor} from './activity-scope.mjs?v=0.11.0';
 export function applyActivityContext(activity,{sport=activity.sport,context=contextFor(sport),...options}={}) {
  const track=reviewTracks.get(activity);
  return {...activity,sport,activityContext:context,...(track?analysisFor(track,{sport,context,...options}):{})};

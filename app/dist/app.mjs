@@ -1,31 +1,31 @@
-import {evaluateActivity} from './activity-evaluation.mjs?v=0.10.2';
-import {activityTrends,TREND_RULES} from './activity-trends.mjs?v=0.10.2';
-import {evaluationMarkup,benchmarkMarkup} from './evaluation-view.mjs?v=0.10.2';
-import {benchmarkSuggestion} from './benchmark-suggestion.mjs?v=0.10.2';
-import {mergeRecovery,recoveryInput} from './recovery-context.mjs?v=0.10.2';
-import {recoveryMarkup} from './recovery-view.mjs?v=0.10.2';
-import {icon} from './icons.mjs?v=0.10.2';
-import {esc, field, select} from './form-fields.mjs?v=0.10.2';
-import {completionForm} from './completion-form.mjs?v=0.10.2';
-import {comparisonMarkup, importActivityForm, trackAnalysisMarkup, effortMarkup} from './import-view.mjs?v=0.10.2';
-import {trainingLoad} from './training-load.mjs?v=0.10.2';
-import {trainingLoadMarkup} from './load-view.mjs?v=0.10.2';
-import {weekCalendar, monthCalendar, selectedDay} from './calendar-view.mjs?v=0.10.2';
-import {openJournal} from './journal-storage.mjs?v=0.10.2';
-import {migrateTimer, timerKey, timerText, toggleTimer} from './session-timer.mjs?v=0.10.2';
-import {keyDate,dateObj,addDays,daysBetween,monday,initialState,formatPace,EXERCISES,baselines,readiness,kneeLocked,weekIndex,sessionFor,baseSession,baseSessions,daySessions,exercisesFor,canMove,reviewEligibility,validateCheckin,shiftMonth,applyPainHold,explainDecision,MODEL_VERSION,validateBackup,RUN_TYPES,runPrescription,resolveProtection,returningToRun,programFor as rawProgramFor,ensureProgram,buildProgram,validateDayEdit,validatePlan} from './engine.mjs?v=0.10.2';
-import {planWeeks,planDays} from './engine.mjs?v=0.10.2';
-import {fitnessFor,trainingPaces,forecastFor,formatDuration,captureRaceForecast,raceForecastHistory} from './vdot.mjs?v=0.10.2';
-import {parseActivityFile,compareActivity,findActivityDuplicate,IMPORT_LIMITS,ACTIVITY_CONTEXTS,contextFor,applyActivityContext} from './activity-import.mjs?v=0.10.2';
+import {evaluateActivity} from './activity-evaluation.mjs?v=0.11.0';
+import {activityTrends,TREND_RULES} from './activity-trends.mjs?v=0.11.0';
+import {evaluationMarkup,benchmarkMarkup} from './evaluation-view.mjs?v=0.11.0';
+import {benchmarkSuggestion} from './benchmark-suggestion.mjs?v=0.11.0';
+import {mergeRecovery,recoveryInput} from './recovery-context.mjs?v=0.11.0';
+import {recoveryMarkup} from './recovery-view.mjs?v=0.11.0';
+import {icon} from './icons.mjs?v=0.11.0';
+import {esc, field, select} from './form-fields.mjs?v=0.11.0';
+import {completionForm} from './completion-form.mjs?v=0.11.0';
+import {comparisonMarkup, importActivityForm, trackAnalysisMarkup, effortMarkup} from './import-view.mjs?v=0.11.0';
+import {trainingLoad} from './training-load.mjs?v=0.11.0';
+import {trainingLoadMarkup} from './load-view.mjs?v=0.11.0';
+import {weekCalendar, monthCalendar, selectedDay} from './calendar-view.mjs?v=0.11.0';
+import {openJournal} from './journal-storage.mjs?v=0.11.0';
+import {migrateTimer, timerKey, timerText, toggleTimer} from './session-timer.mjs?v=0.11.0';
+import {keyDate,dateObj,addDays,daysBetween,monday,initialState,formatPace,EXERCISES,baselines,readiness,kneeLocked,weekIndex,sessionFor,baseSession,baseSessions,daySessions,exercisesFor,canMove,reviewEligibility,validateCheckin,shiftMonth,applyPainHold,explainDecision,MODEL_VERSION,validateBackup,RUN_TYPES,runPrescription,resolveProtection,returningToRun,programFor as rawProgramFor,ensureProgram,buildProgram,validateDayEdit,validatePlan} from './engine.mjs?v=0.11.0';
+import {planWeeks,planDays} from './engine.mjs?v=0.11.0';
+import {fitnessFor,trainingPaces,forecastFor,formatDuration,captureRaceForecast,raceForecastHistory} from './vdot.mjs?v=0.11.0';
+import {parseActivityFile,compareActivity,findActivityDuplicate,IMPORT_LIMITS,ACTIVITY_CONTEXTS,contextFor,applyActivityContext} from './activity-import.mjs?v=0.11.0';
 
-import {LADDERS,GROUP_NAMES,progressionFor,validExerciseLog,executable} from './progression.mjs?v=0.10.2';
-import {ASSESSMENTS,LOCAL_MODEL_VERSION,trainLocalModel,rebuildAnalyses} from './review-model.mjs?v=0.10.2';
+import {LADDERS,GROUP_NAMES,progressionFor,validExerciseLog,executable} from './progression.mjs?v=0.11.0';
+import {ASSESSMENTS,LOCAL_MODEL_VERSION,trainLocalModel,rebuildAnalyses} from './review-model.mjs?v=0.11.0';
 
-import {RESPONSE_VERSION,MIN_RESPONSE_ROWS,TARGETS,trainResponseModel,clearResponseCache,compactDecision,targetEffort} from './response-model.mjs?v=0.10.2';
+import {RESPONSE_VERSION,MIN_RESPONSE_ROWS,TARGETS,trainResponseModel,clearResponseCache,compactDecision,targetEffort} from './response-model.mjs?v=0.11.0';
 
-import {WEEKDAYS,normalizedSchedule,validateSchedule} from './calendar-plan.mjs?v=0.10.2';
-import {activityEntries,activitiesOn} from './records.mjs?v=0.10.2';
-import {detectionAgreement,ROLES,SPORTS,activityImpact,hrMaxFor,referenceLong,suggestedRunKind} from './activity-role.mjs?v=0.10.2';
+import {WEEKDAYS,normalizedSchedule,validateSchedule} from './calendar-plan.mjs?v=0.11.0';
+import {activityEntries,activitiesOn} from './records.mjs?v=0.11.0';
+import {detectionAgreement,ROLES,SPORTS,activityImpact,hrMaxFor,referenceLong,suggestedRunKind} from './activity-role.mjs?v=0.11.0';
 
 const displayPlanText=value=>({'Xây nền':'Foundation','Tăng khối lượng':'Build volume','Tăng năng lực':'Build capacity','Tải cao & đánh giá':'Peak & assess','Phục hồi':'Recovery','Tăng tải':'Build','Tải cao nhất':'Peak load'}[value]||value);
 function programFor(value){const p=rawProgramFor(value);return {...p,weeks:p.weeks.map(w=>({...w,phaseName:displayPlanText(w.phaseName),kind:displayPlanText(w.kind)}))};}

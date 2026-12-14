@@ -15,14 +15,21 @@ Stride is a local-first training planner (running, strength, isometrics). Everyt
 `vdot.mjs` (Daniels–Gilbert) sets pace zones from a confirmed race or time trial; `race-population.mjs` and `race-snapshots.mjs` add the survey-fitted correction and personal validation. Easy training does not set VDOT.
 
 ## Activity import and analysis
+
+```text
+GPX / TCX → compact point records → time and position or cumulative distance
+           → track, effort and terrain → kilometre splits and downsampled profile
+CSV        → reported totals and track-analysis status
+Review     → workout match, context, role, effort, pain and morning recovery
+Save       → validate one candidate journal → activity log plus same-date check-in
 ```
-file (GPX / TCX / CSV)  ->  activity-import.mjs  ->  candidate {distance, time, hr, laps, analysis}
-                                   |
-                                   +-> track-analysis.mjs: samples -> run/walk/stop, session kind
-                                         +-> effort-metrics.mjs: zones, TRIMP, efficiency, drift, running index
-user review (RPE, pain, role)  ->  saved log { load = minutes x RPE, importedActivity.analysis }
-```
-Only compact totals are stored; coordinates never are. `import-view.mjs` renders the preview and the saved effort card.
+
+- `activity-import.mjs` tokenizes local files and keeps coordinates in the pending review. GPS-derived distance does not bridge recorded segments. Track samples may use cumulative distance when coordinates are absent. Device laps and calculated kilometre splits are separate.
+- `track-analysis.mjs` classifies motion and recognizes easy, long, tempo and interval patterns. `effort-metrics.mjs` derives zones, TRIMP, efficiency, drift and running index. `trail-analysis.mjs` estimates grade, gain/loss, ascent and descent, power hiking, vertical speed and GAP. `splits.mjs` retains a compact distance, elevation, speed and HR profile.
+- `recovery-context.mjs` merges morning RHR and HRV into the activity-date check-in. The activity holds a snapshot of measurements and same-source baseline comparisons. Check-in revisions preserve changed entries.
+- `activity-evaluation.mjs` records rule-based observations and missing inputs. `activity-trends.mjs` compares eligible sessions with prior runs and recent training. These outputs do not feed the response model or forecasts. A separate explicit benchmark confirmation can still affect VDOT.
+- Journal backups include the stored profile but no coordinates. A profile can still hint at a route. Backup validation accepts old logs with none of the new fields.
+- Run `node scripts/check-recordings.mjs test/fixtures` from `app/` for the detection confusion matrix. For other directories, supply a `labels.json` array with `file`, `role`, optional zero-based `activity`, `context`, `hrMax` and `longMinutes`. The bundled profiles represent four recordings from one runner. The model report shows local agreement when detected kind and a user-confirmed role are both available.
 
 ## Training load
 `training-load.mjs` smooths daily session-RPE load (manual and file-imported logs) into fitness, fatigue, form and weekly change; `load-view.mjs` renders the Progress card. Informational only: no model, plan or forecast reads it.

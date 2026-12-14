@@ -1,4 +1,4 @@
-import {esc} from './form-fields.mjs?v=0.10.2';
+import {esc} from './form-fields.mjs?v=0.11.0';
 
 const signed=(n,num)=>(n>0?'+':n<0?'−':'')+num(Math.abs(n));
 // Two lines (fitness solid, fatigue dashed) so the chart does not rely on colour alone.

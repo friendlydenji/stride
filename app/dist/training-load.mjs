@@ -3,7 +3,7 @@
 // the same idea behind CTL / ATL / TSB in other tools.
 // One unit only: heart-rate TRIMP from imports is never mixed in. API-derived Strava records are excluded.
 // Informational: nothing here feeds the response model, readiness, plan adjustments or race forecasts.
-import {activityEntries,isManual} from './records.mjs?v=0.10.2';
+import {activityEntries,isManual} from './records.mjs?v=0.11.0';
 
 export const LOAD_VERSION='load-1';
 export const LOAD_CONFIG={fitnessDays:42,fatigueDays:7,minActivities:6,minHistoryDays:14,chartDays:42};
