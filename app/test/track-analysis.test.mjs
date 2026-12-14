@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {analyzeTrack,compactAnalysis} from '../dist/track-analysis.mjs';
+import {activitySplits} from '../dist/splits.mjs';
 import {parseActivityFile} from '../dist/activity-import.mjs';
 import {classifyActivity,hrMaxFor,suggestedRunKind} from '../dist/activity-role.mjs';
 import {initialState,validateBackup,ensureProgram} from '../dist/engine.mjs';
@@ -47,7 +48,7 @@ test('unusable tracks return null instead of guessing',()=>{
 
 test('stored analysis contains no coordinates or per-point data',()=>{
  const c=compactAnalysis(analyzeTrack(pointsFor('interval'),{hrMax:HRMAX})),text=JSON.stringify(c);
- assert.equal(c.kind,'interval');assert.ok(text.length<3000);assert.doesNotMatch(text,/lat|lon|segments/);assert.ok(c.peakHr>=175);
+ assert.equal(c.kind,'interval');assert.ok(Buffer.byteLength(text)<=8192);assert.doesNotMatch(text,/lat|lon|segments/);assert.ok(c.peakHr>=175);
 });
 
 test('GPX import attaches the analysis, keeps moving time unchanged and passes the max heart rate through',()=>{
@@ -95,7 +96,7 @@ test('effort metrics ride along in the compact analysis: zones, TRIMP and a reas
  assert.match(interval.efficiency.driftReason,/interval/i);assert.equal(interval.runningIndex,null);
  const none=compactAnalysis(analyzeTrack(pointsFor('easy'))).effort;
  assert.equal(none.available,false);assert.match(none.reason,/max heart rate/i);
- assert.ok(JSON.stringify(compactAnalysis(analyzeTrack(pointsFor('long'),{hrMax:HRMAX}))).length<2500,'stays compact');
+ assert.ok(JSON.stringify(compactAnalysis(analyzeTrack(pointsFor('long'),{hrMax:HRMAX}))).length<=8192,'stays compact');
 });
 test('an imported GPX stores effort and reads terrain from recorded altitude with a dead band',()=>{
  const flat=gpxFor('long','2026-12-02T10:00:00Z');
@@ -107,4 +108,46 @@ test('an imported GPX stores effort and reads terrain from recorded altitude wit
  let k=0;const noisy=flat.replace(/<ele>3<\/ele>/g,()=>`<ele>${(k++%2?4:2)}</ele>`);
  assert.equal(parseActivityFile(noisy,'long.gpx',{hrMax:HRMAX,longMinutes:60})[0].analysis.effort.efficiency.driftReason,null,'1 m altitude jitter stays under the 3 m dead band');
  assert.equal(a.fingerprint,parseActivityFile(flat,'long.gpx')[0].fingerprint,'effort must not change duplicate detection');
+});
+
+import {longRecording,runwalkRecording,strollerRecording,jitterRecording} from './fixtures/track-helpers.mjs';
+
+test('run-walk and stroller contexts remove the walking-break list without dropping moving time',()=>{
+ for(const [context,generator] of [['runwalk',runwalkRecording],['stroller',strollerRecording]]){
+  const points=generator(),road=analyzeTrack(points),chosen=analyzeTrack(points,{context});
+  assert.ok(road.summary.walks.length);
+  assert.ok(chosen.summary.walkMin>0);
+  assert.deepEqual(chosen.summary.walks,[]);
+  assert.equal(chosen.summary.movingMin,road.summary.movingMin);
+ }
+});
+
+test('synthetic long and GPS jitter fixtures provide consistent time and distance',()=>{
+ const points=longRecording(121);
+ assert.equal(points.at(-1).ms-points[0].ms,120000);
+ const result=analyzeTrack(jitterRecording(),{context:'trail'});
+ assert.ok(result.splits[0].km===1);
+ assert.equal(result.terrain.gain,0);
+ assert.equal(result.terrain.loss,0);
+});
+
+test('sparse heart rate stays missing in coverage and sensitivity matches full reanalysis',()=>{
+ const rows=longRecording(701,i=>({speed:2.5,hr:i%2===0?142:160}));
+ const sparse=rows.map((p,i)=>i%30===0?p:{...p,hr:null});
+ assert.equal(analyzeTrack(sparse,{hrMax:190}).effort.available,false);
+ const run=analyzeTrack(rows,{hrMax:190});
+ for(const sensitivity of run.effort.sensitivity){
+  const expected=analyzeTrack(rows,{hrMax:sensitivity.hrMax}).effort;
+  assert.deepEqual(sensitivity.zones,expected.zones.minutes);
+  assert.equal(sensitivity.index,expected.runningIndex?.value??null);
+ }
+});
+
+test('a high-distance trail analysis preserves its kilometre splits within the size target',()=>{
+ const points=longRecording(36_001,i=>({speed:4,cad:84,hr:147,ele:20+10*Math.sin(i/120)}));
+ const full=analyzeTrack(points,{context:'trail',hrMax:190});
+ const compact=compactAnalysis(full);
+ assert.ok(Buffer.byteLength(JSON.stringify(compact))<=8192);
+ assert.equal(activitySplits(compact).length,full.splits.length);
+ assert.equal(activitySplits(compact).reduce((n,s)=>n+s.km,0),144);
 });

@@ -5,6 +5,7 @@
 // Everything here is informational: it never sets paces, forecasts, VDOT or plan adjustments (see IMPORTS.md).
 import {oxygenCost} from './vdot.mjs?v=0.10.2';
 
+export const MAX_HR_SENSITIVITY_BPM=5;
 export const EFFORT_VERSION='effort-1';
 // Zone n covers [from, to) of max heart rate; Edwards TRIMP weights are the zone numbers 1..5.
 export const ZONE_BOUNDS=[.5,.6,.7,.8,.9];
@@ -41,11 +42,12 @@ function weighted(rows,c){
 }
 function hrOf(r,hrMax){return finite(r.hr)&&r.hr>=30&&r.hr<=hrMax*1.15?r.hr:null;}
 
-function efficiency(run,kind,gainPerKm,c){
+function efficiency(run,kind,gainPerKm,c,context){
   const hrRun=run.filter(r=>r.hr!=null&&r.w>0),secs=sum(hrRun.map(r=>r.w));
   if(secs<c.minEfRunSec)return {ef:null,driftPct:null,driftReason:'Needs at least 5 minutes of running with heart rate.'};
   const ef=rows=>{const w=sum(rows.map(r=>r.w));return (sum(rows.map(r=>r.speed*r.w))/w*60)/(sum(rows.map(r=>r.hr*r.w))/w);};
   const out={ef:round(ef(hrRun),2),driftPct:null,driftReason:null};
+  if(context==='trail'){out.driftReason='Trail terrain limits cardiac drift comparison.';return out;}
   if(kind==='interval'){out.driftReason='Interval sessions mix work and recovery, so drift is not judged.';return out;}
   if(secs<c.driftMinRunSec){out.driftReason='Drift needs at least 20 minutes of running with heart rate.';return out;}
   if(finite(gainPerKm)&&gainPerKm>c.driftMaxGainPerKm){out.driftReason='Hilly route: heart rate and pace drift with the terrain, so drift is not judged.';return out;}
@@ -87,18 +89,36 @@ function runningIndex(rows,hrMax,c){
   return {value:round(quantile(s,.5),1),blocks:estimates.length,minutes:round(estimates.length*c.blockSec/60,0)};
 }
 
-export function analyzeEffort(inputRows,{hrMax=null,kind='easy',gainPerKm=null,config={}}={}){
+export function analyzeEffort(inputRows,{hrMax=null,kind='easy',gainPerKm=null,context='road',config={},sensitivity=false,hrAtMax=null}={}){
+ if(!Array.isArray(inputRows)||!inputRows.length)return null;
+ const core=effortAt(inputRows,{hrMax,kind,gainPerKm,context,config});
+ if(sensitivity&&finite(hrMax)&&hrMax>=120&&hrMax<=230){
+  core.sensitivity=[-MAX_HR_SENSITIVITY_BPM,MAX_HR_SENSITIVITY_BPM].map(offset=>{
+   const max=hrMax+offset;
+   if(max<120||max>230)return {hrMax:max,zones:null,index:null};
+   const hr=hrAtMax?.(max);
+   const rows=hr?inputRows.map((row,i)=>({...row,hr:hr[i]})):inputRows;
+   const result=effortAt(rows,{hrMax:max,kind,gainPerKm,context,config});
+   return {hrMax:max,zones:result.zones?.minutes??null,index:result.runningIndex?.value??null};
+  });
+ }
+ return core;
+}
+
+function effortAt(inputRows,{hrMax,kind,gainPerKm,context,config}){
+  const observed=inputRows.map(row=>Object.hasOwn(row,'rawHr')?row.rawHr:row.hr).filter(finite);
+  const hrCleaning={total:observed.length,ignored:observed.filter(hr=>hr<30||hr>(hrMax?hrMax*1.15:240)).length};
   const c={...CONFIG,...config};
   if(!Array.isArray(inputRows)||!inputRows.length)return null;
-  if(!finite(hrMax)||hrMax<120||hrMax>230)return {version:EFFORT_VERSION,available:false,reason:'Add your max heart rate in Profile to calculate heart-rate metrics.'};
+  if(!finite(hrMax)||hrMax<120||hrMax>230)return {version:EFFORT_VERSION,available:false,hrCleaning,reason:'Add your max heart rate in Profile to calculate heart-rate metrics.'};
   const rows=weighted(inputRows,c).map(r=>({...r,hr:hrOf(r,hrMax)})),total=sum(rows.map(r=>r.w)),withHr=sum(rows.filter(r=>r.hr!=null).map(r=>r.w));
-  if(!(total>0)||withHr/total<c.minHrCoverage)return {version:EFFORT_VERSION,available:false,reason:'Heart rate is missing for much of this file, so heart-rate metrics are not calculated.'};
+  if(!(total>0)||withHr/total<c.minHrCoverage)return {version:EFFORT_VERSION,available:false,hrCleaning,reason:'Heart rate is missing for much of this file, so heart-rate metrics are not calculated.'};
   const zoneSec=[0,0,0,0,0];let belowSec=0;
   for(const r of rows){if(r.hr==null||!r.w)continue;const f=r.hr/hrMax;if(f<ZONE_BOUNDS[0]){belowSec+=r.w;continue;}let z=0;while(z<4&&f>=ZONE_BOUNDS[z+1])z++;zoneSec[z]+=r.w;}
   const run=rows.filter(r=>r.kind==='run');
-  const eff=efficiency(run,kind,gainPerKm,c),idx=runningIndex(rows,hrMax,c);
+  const eff=efficiency(run,kind,gainPerKm,c,context),idx=context==='trail'?{value:null,reason:'Running index is not judged on trail.'}:runningIndex(rows,hrMax,c);
   return {
-    version:EFFORT_VERSION,available:true,hrMax,hrCoveragePct:Math.round(withHr/total*100),
+    version:EFFORT_VERSION,available:true,hrMax,hrCleaning,hrCoveragePct:Math.round(withHr/total*100),
     zones:{minutes:zoneSec.map(s=>round(s/60,1)),belowMin:round(belowSec/60,1)},
     trimp:Math.round(sum(zoneSec.map((s,i)=>s/60*(i+1)))),
     efficiency:eff,

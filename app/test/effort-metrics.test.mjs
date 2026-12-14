@@ -104,3 +104,11 @@ test('running index ignores walking and uses only steady blocks',()=>{
 test('config thresholds are exported so tests and docs stay in sync',()=>{
   assert.equal(CONFIG.driftMinRunSec,1200);assert.equal(CONFIG.indexMinBlocks,5);
 });
+
+test('heart-rate cleaning counts bad measurements and provides both sensitivity estimates',()=>{
+ const rows=Array.from({length:900},(_,i)=>({dt:1,kind:'run',speed:3,hr:i===4?28:i===9?225:158}));
+ const result=analyzeEffort(rows,{hrMax:190,sensitivity:true});
+ assert.deepEqual(result.hrCleaning,{ignored:2,total:900});
+ assert.deepEqual(result.sensitivity.map(row=>row.hrMax),[185,195]);
+ assert.ok(result.sensitivity.every(row=>row.zones.length===5));
+});

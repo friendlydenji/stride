@@ -1,6 +1,16 @@
 // User-selected files are parsed locally. No provider API or network access is used.
-import {analyzeTrack,compactAnalysis} from './track-analysis.mjs?v=0.10.2';
-export const IMPORT_LIMITS=Object.freeze({bytes:8*1024*1024,points:10000,activities:1000,laps:2000});
+import {analyzeTrack,compactAnalysis,TRACK_SAMPLE_MINIMUM,MIN_USABLE_SHARE} from './track-analysis.mjs?v=0.10.2';
+import {trackDistance,hasCoordinates} from './track-distance.mjs?v=0.10.2';
+import {elevationTrack} from './trail-analysis.mjs?v=0.10.2';
+export const IMPORT_LIMITS=Object.freeze({bytes:20*1024*1024,points:60000,activities:1000,laps:2000});
+const MAX_XML_NODES=150000;
+const reviewTracks=new WeakMap();
+import {contextFor} from './activity-scope.mjs?v=0.10.2';
+export {ACTIVITY_CONTEXTS,contextFor} from './activity-scope.mjs?v=0.10.2';
+export function applyActivityContext(activity,{sport=activity.sport,context=contextFor(sport),...options}={}) {
+ const track=reviewTracks.get(activity);
+ return {...activity,sport,activityContext:context,...(track?analysisFor(track,{sport,context,...options}):{})};
+}
 const fail=message=>{throw new Error(message);};
 const present=v=>v!==null&&v!==undefined&&String(v).trim()!=='';
 const round=(n,d=4)=>n==null?null:Math.round(n*10**d)/10**d;
@@ -20,18 +30,34 @@ function timestamp(value,label='Activity date'){
 function decode(value){if(/&(?!(?:#x[0-9a-f]+|#\d+|amp|lt|gt|quot|apos);)/i.test(value))fail('The XML file contains an unsupported entity.');return value.replace(/&(#x[0-9a-f]+|#\d+|amp|lt|gt|quot|apos);/gi,(all,key)=>{const named={amp:'&',lt:'<',gt:'>',quot:'"',apos:"'"};if(key[0]!=='#')return named[key.toLowerCase()];const n=key[1].toLowerCase()==='x'?parseInt(key.slice(2),16):Number(key.slice(1));if(n<=0||n>0x10ffff||n>=0xd800&&n<=0xdfff)fail('The XML file contains an invalid character entity.');return String.fromCodePoint(n);}).replace(/&(?!(?:#x[0-9a-f]+|#\d+|amp|lt|gt|quot|apos);)/gi,'&');}
 function xml(text){
  if(/<!\s*(?:DOCTYPE|ENTITY)/i.test(text))fail('DTD and entity declarations are not supported. Export a plain GPX or TCX file.');
- const root={name:'root',children:[],text:'',attrs:{}},stack=[root];let cursor=0,nodes=0;
+ const root={name:'root',children:[],text:'',attrs:{}},stack=[root];let cursor=0,nodes=0,points=0,pointRoot=null;
+ const compact=node=>{
+  node.point=pointRecord(node);
+  nodes-=node.pointNodes;
+  delete node.pointNodes;
+  delete node.attrs;
+  delete node.full;
+  delete node.text;
+  node.children.length=0;
+  pointRoot=null;
+ };
  const token=/<!--[\s\S]*?-->|<\?[\s\S]*?\?>|<!\[CDATA\[[\s\S]*?\]\]>|<[^>]*>|[^<]+/g;let m;
  while((m=token.exec(text))){if(m.index!==cursor)fail('The XML file is malformed.');cursor=token.lastIndex;const t=m[0],parent=stack.at(-1);
   if(t.startsWith('<!--')||t.startsWith('<?'))continue;
   if(t.startsWith('<![CDATA[')){parent.text+=t.slice(9,-3);continue;}
   if(t[0]!=='<'){if(/&(?!(?:#x[0-9a-f]+|#\d+|amp|lt|gt|quot|apos);)/i.test(t))fail('The XML file contains an unsupported entity.');parent.text+=decode(t);continue;}
-  if(t.startsWith('</')){const name=t.slice(2,-1).trim().toLowerCase();if(stack.length===1||stack.at(-1).full!==name)fail('The XML file has mismatched tags.');stack.pop();continue;}
+  if(t.startsWith('</')){const name=t.slice(2,-1).trim().toLowerCase();if(stack.length===1||stack.at(-1).full!==name)fail('The XML file has mismatched tags.');const closed=stack.pop();if(closed===pointRoot)compact(closed);continue;}
   const open=t.match(/^<([A-Za-z_][\w.:-]*)([\s\S]*?)(\/?)>$/);if(!open)fail('The XML file contains an unsupported declaration.');
   const full=open[1].toLowerCase(),attrs={},attrText=open[2];let last=0,am;const attr=/([A-Za-z_][\w.:-]*)\s*=\s*(?:"([^"]*)"|'([^']*)')/g;
   while((am=attr.exec(attrText))){if(attrText.slice(last,am.index).trim())fail('The XML file has invalid attributes.');const key=am[1].toLowerCase().split(':').at(-1);if(Object.hasOwn(attrs,key)&&key!=='xmlns')fail('The XML file has duplicate attributes.');attrs[key]=decode(am[2]??am[3]);last=attr.lastIndex;}if(attrText.slice(last).trim())fail('The XML file has invalid attributes.');
-  if(++nodes>150000||stack.length>32)fail('The XML file is too complex. Export a smaller activity.');
-  const node={name:full.split(':').at(-1),full,attrs,children:[],text:''};parent.children.push(node);if(!open[3])stack.push(node);
+  if(++nodes>MAX_XML_NODES||stack.length>32)fail('The XML file is too complex. Export a smaller activity.');
+  const node={name:full.split(':').at(-1),full,attrs,children:[],text:''};parent.children.push(node);
+  if (!pointRoot && (node.name==='trkpt' && parent.name==='trkseg' || node.name==='trackpoint' && parent.name==='track')) {
+   if (++points>IMPORT_LIMITS.points) fail(`This file contains ${points.toLocaleString('en-US')} track points; the limit is ${IMPORT_LIMITS.points.toLocaleString('en-US')}.`);
+   pointRoot=node;node.pointNodes=0;
+  }
+  if(pointRoot)pointRoot.pointNodes++;
+  if(!open[3])stack.push(node);else if(node===pointRoot)compact(node);
  }
  if(cursor!==text.length||stack.length!==1||root.children.length!==1||root.text.trim())fail('The XML file is malformed.');return root.children[0];
 }
@@ -40,36 +66,101 @@ function descendants(node,name){const out=[];function walk(n){for(const c of n.c
 const child=(node,name)=>children(node,name)[0];
 const value=(node,name)=>child(node,name)?.text.trim()||null;
 function sportFor(raw){const s=String(raw||'').toLowerCase().replace(/[ _-]/g,'');if(/trail/.test(s))return {type:'run',sport:'trail'};if(/run|jog|treadmill/.test(s))return {type:'run',sport:/treadmill|virtual/.test(s)?'treadmill':'run'};if(/cycl|bik|ride/.test(s))return {type:'cross',sport:'ride'};if(/hike|hiking/.test(s))return {type:'cross',sport:'hike'};if(/walk/.test(s))return {type:'cross',sport:'walk'};if(/strength|weight|calisthen/.test(s))return {type:'strength',sport:'strength'};return {type:'cross',sport:'other',sportUnconfirmed:true};}
-function haversine(a,b){const rad=Math.PI/180,dlat=(b.lat-a.lat)*rad,dlon=(b.lon-a.lon)*rad,x=Math.sin(dlat/2)**2+Math.cos(a.lat*rad)*Math.cos(b.lat*rad)*Math.sin(dlon/2)**2;return 6371*2*Math.asin(Math.min(1,Math.sqrt(x)));}
-function trackSummary(segments){let distance=0,gain=0,hasElevation=false,hasCoordinates=false,first=null,last=null,hr=[];for(const points of segments){let prev=null;for(const p of points){if(p.time?.millis!=null){if(last!=null&&p.time.millis<last)fail('Track timestamps are not in chronological order.');first??=p.time.millis;last=p.time.millis;}if(p.hr!=null)hr.push(p.hr);if(p.elevation!=null)hasElevation=true;if(p.lat!=null&&p.lon!=null)hasCoordinates=true;if(prev){if(p.lat!=null&&p.lon!=null&&prev.lat!=null&&prev.lon!=null)distance+=haversine(prev,p);if(p.elevation!=null&&prev.elevation!=null)gain+=Math.max(0,p.elevation-prev.elevation);}prev=p;}}
- return {distanceKm:hasCoordinates?round(distance):null,elevationGain:hasElevation?round(gain,1):null,averageHr:hr.length?Math.round(hr.reduce((n,x)=>n+x,0)/hr.length):null,elapsedMinutes:first!=null&&last>first?round((last-first)/60000):null,start:first==null?null:timestamp(new Date(first).toISOString())};}
-// Metres of climbing per km with a 3 m dead band, so GPS altitude noise on a flat route does not look like hills.
-function terrainGainPerKm(segments){
- let gain=0,km=0,seen=false;
- for(const seg of segments){let ref=null,prev=null;for(const p of seg){if(prev&&prev.lat!=null&&prev.lon!=null&&p.lat!=null&&p.lon!=null)km+=haversine(prev,p);prev=p;if(p.elevation==null)continue;seen=true;if(ref==null){ref=p.elevation;continue;}if(p.elevation-ref>=3){gain+=p.elevation-ref;ref=p.elevation;}else if(p.elevation<ref)ref=p.elevation;}}
- return seen&&km>=1?gain/km:null;
+function pointRecord(node) {
+ const gpx=node.name==='trkpt';
+ const position=gpx?node:child(node,'position');
+ const lat=number(gpx?node.attrs.lat:position&&value(position,'latitudedegrees'),'Latitude',{min:-90,max:90});
+ const lon=number(gpx?node.attrs.lon:position&&value(position,'longitudedegrees'),'Longitude',{min:-180,max:180});
+ const distance=number(gpx?descendants(node,'distance')[0]?.text??descendants(node,'distancemeters')[0]?.text:
+  value(node,'distancemeters'),'Point distance (m)',{max:1e6});
+ if(gpx&&(lat==null||lon==null)&&(lat!=null||lon!=null||distance==null))fail('GPX track points require valid latitude and longitude or cumulative distance.');
+ const rawHr=gpx?descendants(node,'hr')[0]?.text:value(child(node,'heartratebpm')||node,'value');
+ return {lat,lon,distance,elevation:number(value(node,gpx?'ele':'altitudemeters'),'Elevation',{min:-1000,max:10000}),
+  ms:timestamp(value(node,'time'),'Track timestamp').millis,hr:number(rawHr,'Heart rate',{max:1000}),
+  cad:number(descendants(node,gpx?'cad':'runcadence')[0]?.text??value(node,'cadence'),'Cadence',{max:300})};
 }
-function analysisFor(segments,options={}){
- try{const total=segments.reduce((n,s)=>n+s.length,0),pts=segments.flat().filter(p=>p.time?.millis!=null&&p.lat!=null&&p.lon!=null).map(p=>({ms:p.time.millis,lat:p.lat,lon:p.lon,hr:p.hr??null,cad:p.cad??null}));
-  if(!total||pts.length<total*.8)return null;
-  return compactAnalysis(analyzeTrack(pts,{longMinutes:options.longMinutes||60,hrMax:options.hrMax||null,gainPerKm:terrainGainPerKm(segments)}));}catch{return null;}
+
+function trackSummary(segments) {
+ let distance=0,first=null,last=null,hrSum=0,hrCount=0,hasDistance=false,coordinates=false,peakHr=null;
+ const rows=[];
+ for(const segment of segments) {
+  let previous=null;
+  for(const point of segment) {
+   if(point.ms!=null) {
+    if(last!=null&&point.ms<last)fail('Track timestamps are not in chronological order.');
+    first??=point.ms;last=point.ms;
+   }
+   if(point.hr>=30&&point.hr<=240){hrSum+=point.hr;hrCount++;peakHr=Math.max(peakHr??0,point.hr);}
+   const positioned=hasCoordinates(point)||Number.isFinite(point.distance);
+   if(!positioned)continue;
+   hasDistance=true;
+   coordinates ||= hasCoordinates(point);
+   const metres=previous?trackDistance(previous,point):0;
+   distance+=metres;
+   if(distance>1e6)fail('Imported distanceKm is outside the supported range.');
+   rows.push({d:metres,ele:point.elevation,breakBefore:!previous});
+   previous=point;
+  }
+ }
+ const vertical=elevationTrack(rows);
+ return {distanceKm:hasDistance?round(distance/1000):null,coordinates,elevationGain:round(vertical?.gain,1),
+  elevationLoss:round(vertical?.loss,1),peakHr,averageHr:hrCount?Math.round(hrSum/hrCount):null,
+  elapsedMinutes:first!=null&&last>first?round((last-first)/60000):null,
+  start:first==null?null:timestamp(new Date(first).toISOString())};
 }
+
+function analysisFor({segments,summary},{longMinutes=60,hrMax=null,context='road',sport='run'}={}) {
+ const total=segments.reduce((n,segment)=>n+segment.length,0);
+ let timestamps=0,distancePoints=0;
+ const points=[];
+ for(const segment of segments) {
+  let breakBefore=true;
+  for(const point of segment) {
+   const positioned=hasCoordinates(point)||Number.isFinite(point.distance);
+   if(point.ms!=null)timestamps++;
+   if(positioned)distancePoints++;
+   if(!positioned||point.ms==null)continue;
+   points.push({...point,ele:point.elevation,breakBefore});
+   breakBefore=false;
+  }
+ }
+ let reason;
+ if(['walk','hike','ride','strength'].includes(sport))reason='Track analysis is available for running activities.';
+ else if(!timestamps)reason='No track timestamps are available.';
+ else if(!distancePoints)reason='Track points have no coordinates or cumulative distance.';
+ else if(total<TRACK_SAMPLE_MINIMUM)reason='Track has fewer than 60 points.';
+ else if(points.length<total*MIN_USABLE_SHARE)reason='Fewer than 80% of track points have both time and position or distance.';
+ else if(points.length<TRACK_SAMPLE_MINIMUM)reason='Track has fewer than 60 usable points.';
+ if(reason)return {analysis:null,analysisStatus:{reason}};
+ const gainPerKm=summary.elevationGain!=null&&summary.distanceKm>=1?summary.elevationGain/summary.distanceKm:null;
+ const analysis=compactAnalysis(analyzeTrack(points,{longMinutes,hrMax,gainPerKm,context}));
+ return analysis?{analysis,analysisStatus:null}:{analysis:null,analysisStatus:{reason:'Track timing or distance is unusable.'}};
+}
+
+function parsedTrack(candidate,segments,summary,options) {
+ const track={segments,summary},context=contextFor(candidate.sport);
+ const activity=normalize({...candidate,activityContext:context,peakHr:summary.peakHr,elevationGain:summary.elevationGain,
+  elevationLoss:summary.elevationLoss,...analysisFor(track,{...options,context,sport:candidate.sport})});
+ if(options.keepTrack)reviewTracks.set(activity,track);
+ return activity;
+}
+
 function normalize(candidate){
  const warnings=[...(candidate.warnings||[])];if(!candidate.date)warnings.push('No activity date was found. Choose the date before saving.');if(!candidate.movingMinutes)warnings.push('Moving time is unavailable; recorded or elapsed duration will be used.');if(candidate.sportUnconfirmed)warnings.push('The sport was not identified. Confirm the activity type before saving.');
- for(const [key,max] of [['distanceKm',1000],['elapsedMinutes',2880],['timerMinutes',2880],['movingMinutes',2880],['elevationGain',15000]])if(candidate[key]!=null&&(!Number.isFinite(candidate[key])||candidate[key]<0||candidate[key]>max))fail(`Imported ${key} is outside the supported range.`);
+ for(const [key,max] of [['distanceKm',1000],['elapsedMinutes',2880],['timerMinutes',2880],['movingMinutes',2880],['elevationGain',15000],['elevationLoss',15000]])if(candidate[key]!=null&&(!Number.isFinite(candidate[key])||candidate[key]<0||candidate[key]>max))fail(`Imported ${key} is outside the supported range.`);
  if(candidate.averageHr!=null&&(candidate.averageHr<30||candidate.averageHr>240))fail('Average heart rate is outside 30–240 bpm.');
- const result={...candidate,name:String(candidate.name||'Imported activity').slice(0,150),movingMinutes:candidate.movingMinutes??null,elapsedMinutes:candidate.elapsedMinutes??null,timerMinutes:candidate.timerMinutes??null,distanceKm:candidate.distanceKm??null,elevationGain:candidate.elevationGain??null,averageHr:candidate.averageHr??null,laps:candidate.laps||[],analysis:candidate.analysis??null,origin:'user_file',warnings};
+ const result={...candidate,name:String(candidate.name||'Imported activity').slice(0,150),movingMinutes:candidate.movingMinutes??null,elapsedMinutes:candidate.elapsedMinutes??null,timerMinutes:candidate.timerMinutes??null,distanceKm:candidate.distanceKm??null,elevationGain:candidate.elevationGain??null,elevationLoss:candidate.elevationLoss??null,averageHr:candidate.averageHr??null,laps:candidate.laps||[],analysis:candidate.analysis??null,origin:'user_file',warnings};
  result.fingerprint=importFingerprint(result);result.id='file-'+result.fingerprint;return result;
 }
-function parseGpx(text,filename,options={}){const root=xml(text);if(root.name!=='gpx')fail('This file is not a GPX document.');let tracks=children(root,'trk');if(!tracks.length)fail('No recorded tracks were found. GPX routes without recorded activity data are not supported.');let count=0;
- return tracks.map((track,i)=>{const segments=children(track,'trkseg').map(segment=>children(segment,'trkpt').map(p=>{if(++count>IMPORT_LIMITS.points)fail('This file contains more than 10,000 track points. Export a shorter or simplified activity.');const lat=number(p.attrs.lat,'Latitude',{min:-90,max:90}),lon=number(p.attrs.lon,'Longitude',{min:-180,max:180});if(lat==null||lon==null)fail('GPX track points require valid latitude and longitude.');const rawHr=descendants(p,'hr')[0]?.text;return {lat,lon,elevation:number(value(p,'ele'),'Elevation',{min:-1000,max:10000}),time:timestamp(value(p,'time'),'Track timestamp'),hr:number(rawHr,'Heart rate',{min:30,max:240}),cad:number(descendants(p,'cad')[0]?.text,'Cadence',{min:0,max:300})};}));if(!segments.some(s=>s.length))fail('No GPX track points were found.');const summary=trackSummary(segments),start=summary.start||timestamp(value(child(root,'metadata')||root,'time'));
- return normalize({...sportFor(value(track,'type')),date:start.date,startTime:start.startTime,startIso:start.startIso,name:value(track,'name')||`${filename} · track ${i+1}`,distanceKm:summary.distanceKm,elapsedMinutes:summary.elapsedMinutes,elevationGain:summary.elevationGain,averageHr:summary.averageHr,laps:[],analysis:analysisFor(segments,options),source:'GPX export',sourceFormat:'gpx',sourceFile:filename,distanceBasis:'GPS haversine estimate; separate segments are not bridged',warnings:['GPS distance and elevation gain are estimates. Stops are not inferred from GPS points.']});});
+function parseGpx(text,filename,options={}){const root=xml(text);if(root.name!=='gpx')fail('This file is not a GPX document.');let tracks=children(root,'trk');if(!tracks.length)fail('No recorded tracks were found. GPX routes without recorded activity data are not supported.');
+ return tracks.map((track,i)=>{const segments=children(track,'trkseg').map(segment=>children(segment,'trkpt').map(node=>node.point));if(!segments.some(s=>s.length))fail('No GPX track points were found.');const summary=trackSummary(segments),start=summary.start||timestamp(value(child(root,'metadata')||root,'time'));
+ return parsedTrack({...sportFor(value(track,'type')),date:start.date,startTime:start.startTime,startIso:start.startIso,name:value(track,'name')||`${filename} · track ${i+1}`,distanceKm:summary.distanceKm,elapsedMinutes:summary.elapsedMinutes,elevationGain:summary.elevationGain,averageHr:summary.averageHr,laps:[],source:'GPX export',sourceFormat:'gpx',sourceFile:filename,distanceBasis:summary.coordinates?'GPS haversine estimate; separate segments are not bridged':'Recorded cumulative distance',warnings:['Recorded distance and elevation are estimates. Review moving time before saving.']},segments,summary,options);});
 }
-function parseTcx(text,filename,options={}){const root=xml(text);if(root.name!=='trainingcenterdatabase')fail('This file is not a TCX document.');const activities=descendants(root,'activity');if(!activities.length)fail('No TCX activities were found. Course-only TCX files are not supported.');let pointCount=0,lapCount=0;
+function parseTcx(text,filename,options={}){const root=xml(text);if(root.name!=='trainingcenterdatabase')fail('This file is not a TCX document.');const activities=descendants(root,'activity');if(!activities.length)fail('No TCX activities were found. Course-only TCX files are not supported.');let lapCount=0;
  return activities.map((a,i)=>{const laps=children(a,'lap').map((lap,index)=>{if(++lapCount>IMPORT_LIMITS.laps)fail('This file contains too many laps.');const seconds=number(value(lap,'totaltimeseconds'),'Lap duration',{max:172800}),meters=number(value(lap,'distancemeters'),'Lap distance',{max:1e6}),hr=value(child(lap,'averageheartratebpm')||lap,'value');return {index:index+1,minutes:seconds==null?null:round(seconds/60),distanceKm:meters==null?null:round(meters/1000),pace:seconds!=null&&meters>0?seconds/60/(meters/1000):null,intensity:value(lap,'intensity')?.toLowerCase()||null,averageHr:number(hr,'Average heart rate',{min:30,max:240}),startTime:timestamp(lap.attrs.starttime,'Lap start time')};});
- const segments=descendants(a,'track').map(track=>children(track,'trackpoint').map(p=>{if(++pointCount>IMPORT_LIMITS.points)fail('This file contains more than 10,000 track points. Export a shorter or simplified activity.');const pos=child(p,'position');return {lat:pos?number(value(pos,'latitudedegrees'),'Latitude',{min:-90,max:90}):null,lon:pos?number(value(pos,'longitudedegrees'),'Longitude',{min:-180,max:180}):null,elevation:number(value(p,'altitudemeters'),'Elevation',{min:-1000,max:10000}),time:timestamp(value(p,'time'),'Track timestamp'),hr:number(value(child(p,'heartratebpm')||p,'value'),'Heart rate',{min:30,max:240}),cad:number(descendants(p,'runcadence')[0]?.text,'Cadence',{min:0,max:300})};}));
- const summary=trackSummary(segments),idTime=value(a,'id'),start=idTime?timestamp(idTime,'Activity start time'):laps[0]?.startTime||summary.start||timestamp(null),allDuration=laps.length&&laps.every(l=>l.minutes!=null),allDistance=laps.length&&laps.every(l=>l.distanceKm!=null),timerMinutes=allDuration?round(laps.reduce((n,l)=>n+l.minutes,0)):null,distanceKm=allDistance?round(laps.reduce((n,l)=>n+l.distanceKm,0)):summary.distanceKm,weightedHr=laps.filter(l=>l.averageHr!=null&&l.minutes>0),averageHr=weightedHr.length?Math.round(weightedHr.reduce((n,l)=>n+l.averageHr*l.minutes,0)/weightedHr.reduce((n,l)=>n+l.minutes,0)):summary.averageHr;
- return normalize({...sportFor(a.attrs.sport),date:start.date,startTime:start.startTime,startIso:start.startIso,name:descendants(a,'notes')[0]?.text.trim()||`${filename} · activity ${i+1}`,distanceKm,timerMinutes,elapsedMinutes:summary.elapsedMinutes??timerMinutes,elevationGain:summary.elevationGain,averageHr,laps,analysis:analysisFor(segments,options),source:'TCX export',sourceFormat:'tcx',sourceFile:filename,distanceBasis:allDistance?'TCX lap DistanceMeters':'GPS haversine estimate',warnings:timerMinutes!=null?['TCX lap TotalTimeSeconds is recorded duration, not a verified moving-time measurement.']:[]});});
+ const segments=descendants(a,'track').map(track=>children(track,'trackpoint').map(node=>node.point));
+ const summary=trackSummary(segments),idTime=value(a,'id'),start=idTime?timestamp(idTime,'Activity start time'):(laps[0]?.startTime?.date?laps[0].startTime:null)||summary.start||timestamp(null),allDuration=laps.length&&laps.every(l=>l.minutes!=null),allDistance=laps.length&&laps.every(l=>l.distanceKm!=null),timerMinutes=allDuration?round(laps.reduce((n,l)=>n+l.minutes,0)):null,distanceKm=allDistance?round(laps.reduce((n,l)=>n+l.distanceKm,0)):summary.distanceKm,weightedHr=laps.filter(l=>l.averageHr!=null&&l.minutes>0),averageHr=weightedHr.length?Math.round(weightedHr.reduce((n,l)=>n+l.averageHr*l.minutes,0)/weightedHr.reduce((n,l)=>n+l.minutes,0)):summary.averageHr;
+ return parsedTrack({...sportFor(a.attrs.sport),date:start.date,startTime:start.startTime,startIso:start.startIso,name:descendants(a,'notes')[0]?.text.trim()||`${filename} · activity ${i+1}`,distanceKm,timerMinutes,elapsedMinutes:summary.elapsedMinutes??timerMinutes,elevationGain:summary.elevationGain,averageHr,laps,source:'TCX export',sourceFormat:'tcx',sourceFile:filename,distanceBasis:allDistance?'TCX lap DistanceMeters':summary.coordinates?'GPS haversine estimate':'Recorded cumulative distance',warnings:timerMinutes!=null?['TCX lap TotalTimeSeconds is recorded duration, not a verified moving-time measurement.']:[]},segments,summary,options);});
 }
 function csvRows(text){const first=text.split(/\r?\n/,1)[0];let delimiter=',',best=0;for(const d of [',',';','\t']){let quoted=false,n=0;for(let i=0;i<first.length;i++){if(first[i]==='"')quoted=!quoted;else if(!quoted&&first[i]===d)n++;}if(n>best){delimiter=d;best=n;}}
  const rows=[];let row=[],cell='',quoted=false,closed=false;for(let i=0;i<text.length;i++){const c=text[i];if(quoted){if(c==='"'&&text[i+1]==='"'){cell+='"';i++;}else if(c==='"'){quoted=false;closed=true;}else cell+=c;continue;}if(c==='"'){if(cell.trim()||closed)fail('CSV quoting is malformed.');quoted=true;continue;}if(c===delimiter){row.push(cell);cell='';closed=false;continue;}if(c==='\n'||c==='\r'){if(c==='\r'&&text[i+1]==='\n')i++;row.push(cell);if(row.some(x=>x.trim()))rows.push(row);row=[];cell='';closed=false;if(rows.length>IMPORT_LIMITS.activities+1)fail('This CSV contains more than 1,000 activities. Export a smaller date range.');continue;}if(closed&&!/\s/.test(c))fail('CSV quoting is malformed.');cell+=c;}
@@ -87,10 +178,10 @@ function parseCsv(text,filename){const rows=csvRows(text);if(rows.length<2)fail(
   const gain=number(find(row,['elevationgainm','elevationgainmeters','totalelevationgain','elevationgain','ascentm']),'Elevation gain (m)',{max:15000}),hr=number(find(row,['averageheartrate','averagehr','avghr','heartrate']),'Average heart rate',{min:30,max:240});
   if(elapsedMinutes!=null&&movingMinutes!=null&&movingMinutes>elapsedMinutes+.02)fail('Moving time cannot be greater than elapsed time.');
   if(distanceKm==null&&movingMinutes==null&&elapsedMinutes==null)fail(`CSV row ${index+2} has no supported distance or duration fields.`);
-  return normalize({...sportFor(rawSport),date:start.date,startTime:start.startTime,startIso:start.startIso,name:find(row,['activityname','name','title'])||`${filename} · row ${index+1}`,distanceKm:round(distanceKm),elapsedMinutes:round(elapsedMinutes),movingMinutes:round(movingMinutes),elevationGain:gain,averageHr:hr,laps:[],source:strava?'Strava CSV export':'CSV export',sourceFormat:'csv',sourceFile:filename,sourceActivityId:find(row,['activityid'])||null,distanceBasis:'Declared CSV units',warnings:strava&&indexes('distance').length>1?['Using the detailed Distance column (meters) from the recognized Strava archive layout. Confirm the preview.']:[]});});
+  return normalize({...sportFor(rawSport),date:start.date,startTime:start.startTime,startIso:start.startIso,name:find(row,['activityname','name','title'])||`${filename} · row ${index+1}`,distanceKm:round(distanceKm),elapsedMinutes:round(elapsedMinutes),movingMinutes:round(movingMinutes),elevationGain:gain,elevationLoss:number(find(row,['elevationlossm','elevationlossmeters','elevationloss','descentm']),'Elevation loss (m)',{max:15000}),averageHr:hr,peakHr:number(find(row,['maxheartrate','maxhr','peakheartrate','peakhr']),'Maximum heart rate',{min:30,max:240}),analysisStatus:{reason:'CSV contains activity totals only; no time series is available.'},laps:[],source:strava?'Strava CSV export':'CSV export',sourceFormat:'csv',sourceFile:filename,sourceActivityId:find(row,['activityid'])||null,distanceBasis:'Declared CSV units',warnings:strava&&indexes('distance').length>1?['Using the detailed Distance column (meters) from the recognized Strava archive layout. Confirm the preview.']:[]});});
 }
 export function parseActivityFile(text,filename='activity',options={}){
- if(typeof text!=='string')fail('Read the exported file as text before importing.');if(text.length>IMPORT_LIMITS.bytes||new TextEncoder().encode(text).byteLength>IMPORT_LIMITS.bytes)fail('The file is larger than 8 MB. Export a smaller activity or date range.');if(text.includes('\0'))fail('Binary files are not supported. Export TCX, GPX, or CSV instead of FIT.');const name=String(filename).split(/[\\/]/).at(-1).slice(0,180),extension=name.toLowerCase().split('.').at(-1);let candidates;
+ if(typeof text!=='string')fail('Read the exported file as text before importing.');const bytes=text.length>IMPORT_LIMITS.bytes?text.length:new TextEncoder().encode(text).byteLength;if(bytes>IMPORT_LIMITS.bytes)fail(`The file exceeds the 20 MB limit (at least ${bytes.toLocaleString('en-US')} bytes; maximum ${IMPORT_LIMITS.bytes.toLocaleString('en-US')} bytes).`);if(text.includes('\0'))fail('Binary files are not supported. Export TCX, GPX, or CSV instead of FIT.');const name=String(filename).split(/[\\/]/).at(-1).slice(0,180),extension=name.toLowerCase().split('.').at(-1);let candidates;
  if(['fit','zip','gz'].includes(extension))fail('FIT and compressed archives are not supported yet. Unzip the export and choose a TCX, GPX, or CSV file.');const source=text.replace(/^\uFEFF/,'').trim();if(!source)fail('The file is empty.');if(extension==='gpx'||/<(?:\w+:)?gpx\b/i.test(source.slice(0,1000)))candidates=parseGpx(source,name,options);else if(extension==='tcx'||/<(?:\w+:)?TrainingCenterDatabase\b/i.test(source.slice(0,1000)))candidates=parseTcx(source,name,options);else if(extension==='csv'||extension==='tsv')candidates=parseCsv(source,name);else fail('Choose a GPX, TCX, or CSV activity export.');if(candidates.length>IMPORT_LIMITS.activities)fail('The file contains more than 1,000 activities. Export a smaller date range.');return candidates;
 }
 function hash(s){let h=2166136261,j=0x9e3779b9;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);j^=s.charCodeAt(i);j=Math.imul(j,0x85ebca6b);j^=j>>>13;}return (h>>>0).toString(16).padStart(8,'0')+(j>>>0).toString(16).padStart(8,'0');}
@@ -102,6 +193,7 @@ export function compareActivity(activity,prescription,plannedSession){
  const minutes=activity.movingMinutes??activity.timerMinutes??activity.elapsedMinutes??null,distanceKm=activity.distanceKm??null,actualPace=minutes>0&&distanceKm>0?minutes/distanceKm:null,limitations=[],metrics=[];
  const actual={distanceKm,minutes,elapsedMinutes:activity.elapsedMinutes??null,pace:actualPace};if(!prescription||!plannedSession||plannedSession.type!=='run')return {status:'unmatched',summary:'Choose a planned run to compare this activity.',actual,target:null,durationRatio:null,distanceRatio:null,paceInRange:null,lapComparison:[],limitations,metrics};
  const targetMinutes=prescription.total??prescription.totalMinutes??plannedSession.minutes??null,targetDistance=prescription.targetDistanceKm??prescription.estimatedDistanceKm??null,paceRange=band(prescription.paceRange)||band(prescription.paceBand)||(Number.isFinite(prescription.paceValue)?{min:prescription.paceValue*.97,max:prescription.paceValue*1.03}:null),target={minutes:targetMinutes,distanceKm:Number.isFinite(targetDistance)?targetDistance:null,paceRange};
+ if(activity.sport==='trail'){target.paceRange=null;target.distanceKm=null;}
  const durationRatio=minutes!=null&&targetMinutes>0?minutes/targetMinutes:null,distanceRatio=distanceKm!=null&&target.distanceKm>0?distanceKm/target.distanceKm:null,quality=['interval','tempo','repetition','threshold','marathon'].includes(prescription.kind||plannedSession.runKind),terrain=activity.sport==='trail'||activity.distanceKm>0&&activity.elevationGain/activity.distanceKm>80;
  if(activity.movingMinutes==null)limitations.push('Moving time is missing. This comparison uses recorded or elapsed duration, which can include stops.');
  if(activity.distanceBasis?.startsWith('GPS'))limitations.push('Distance is estimated from GPS points and may differ from the recording app.');
