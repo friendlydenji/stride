@@ -1047,5 +1047,7 @@ export const VI=Object.freeze({
   "Adjustment settings": "Cài đặt điều chỉnh",
   "Validation requirements": "Điều kiện kiểm chứng",
   "Prediction checks": "Kiểm tra dự đoán",
-  "Schedule": "Lịch tập"
+  "Schedule": "Lịch tập",
+  "min": "phút",
+  "{} + {} runs + strength/support sessions per week": "{} buổi chạy + {} buổi sức mạnh hoặc bổ trợ mỗi tuần"
 });
