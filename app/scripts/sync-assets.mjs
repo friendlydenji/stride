@@ -14,7 +14,8 @@ for (const name of ['dist/index.html','native/entry.mjs',...entries.filter(file=
 
 const files = entries.filter(name=>/\.(?:mjs|css|webmanifest|svg)$/.test(name)).sort();
 const icons = (await readdir(new URL('icons/',dist))).filter(name=>name.endsWith('.png')).sort();
-const shell = ['./','./index.html',...files.map(name=>'./'+name+(/\.(mjs|css)$/.test(name)?'?v='+version:'')),...icons.map(name=>'./icons/'+name)];
+const fonts=(await readdir(new URL('fonts/',dist))).filter(name=>name.endsWith('.woff2')).sort();
+const shell = ['./','./index.html',...files.map(name=>'./'+name+(/\.(mjs|css)$/.test(name)?'?v='+version:'')),...icons.map(name=>'./icons/'+name),...fonts.map(name=>'./fonts/'+name)];
 const sw = new URL('sw.js', dist);
 const source = await readFile(sw, 'utf8');
 const updated = source.replace(/^const CACHE=.*\nconst SHELL=.*$/m,
