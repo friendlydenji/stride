@@ -381,7 +381,7 @@ dialog[data-view], dialog { background: var(--card); }
 :where(main, dialog) { font-variant-numeric: tabular-nums; }
 .week-strip button:focus-visible { outline-offset: 1px; }
 @media (360px <= width <= 390px) {
-  .week-strip, .month-grid { gap: 2px; }
+  .week-strip, .month-cells, .month-weekdays { gap: 2px; }
   .week-strip button, .month-day { min-width: 44px; }
 }
 .field :is(input,select,textarea) { border-color: var(--line); }
