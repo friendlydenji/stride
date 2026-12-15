@@ -347,3 +347,28 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
  .plan-stack .program-table td[data-label]::before { content: attr(data-label); display: block; color: var(--muted); font-size: var(--text-xs); }
  .plan-stack .program-table td:first-child, .plan-stack .program-table .program-week-sessions { grid-column: 1/-1; border-bottom: 1px solid var(--rule); }
 }
+
+/* Coaching, progress ledger and forms */
+.response-intro, .response-settings, .coach-diagnostics, .response-help { padding: 20px; margin-bottom: 16px; }
+.response-intro h2 { font-size: var(--text-lg); margin-bottom: 8px; }
+.coach-metrics { display: flex; flex-wrap: wrap; gap: 8px 24px; margin: 12px 0; }
+.coach-metrics > div { display: flex; flex-direction: column-reverse; gap: 4px; border-left: 1px solid var(--rule); padding-left: 8px; }
+.coach-metrics dt { color: var(--muted); font-size: var(--text-xs); }
+.coach-metrics dd { margin: 0; font-size: var(--text-lg); font-weight: 700; }
+.coach-method { border-top: 1px solid var(--rule); margin-top: 12px; }
+.coach-method summary, .coach-diagnostics > summary, .response-help > summary,
+.response-settings details summary { cursor: pointer; line-height: 1.45; font-weight: 600; padding: 10px 0; }
+.coach-method p { font-size: var(--text-sm); color: var(--muted); }
+.coach-diagnostics .response-models { margin-top: 12px; }
+.response-help > ol { margin: 4px 0 8px; padding-inline-start: 24px; }
+.response-intro .response-actions { margin-top: 12px; }
+.history-card .history-row { border-color: var(--rule); }
+.profile-card form[data-form="profile"] > h3 { margin-top: 20px; padding-top: 12px; border-top: 1px solid var(--rule); }
+.profile-card form[data-form="profile"] > h3:first-of-type { margin-top: 0; }
+.profile-layout .data-card { background: var(--card); border-color: var(--rule); }
+dialog[data-view], dialog { background: var(--card); }
+@media(max-width:650px) {
+ .profile-layout, .profile-layout .form-grid { grid-template-columns: minmax(0,1fr); }
+ .response-intro, .response-settings, .coach-diagnostics, .response-help { padding: 16px; }
+ .response-intro .response-actions { display: flex; flex-wrap: wrap; }
+}

@@ -1037,5 +1037,15 @@ export const VI=Object.freeze({
   "Sessions": "Buổi tập",
   "Total": "Tổng",
   "min/km": "phút/km",
-  "Threshold": "Ngưỡng"
+  "Threshold": "Ngưỡng",
+  "Paired activity days": "Ngày có hoạt động và phản hồi",
+  "Days with HRV": "Ngày có HRV",
+  "Days with resting heart rate": "Ngày có nhịp tim lúc nghỉ",
+  "Validated predictions": "Dự đoán qua kiểm tra",
+  "Log an activity and a morning check-in to give Coach its first paired data.": "Ghi một buổi tập và một lần theo dõi buổi sáng để Huấn luyện có dữ liệu đối chiếu đầu tiên.",
+  "How Coach uses your data": "Cách Huấn luyện dùng dữ liệu",
+  "Adjustment settings": "Cài đặt điều chỉnh",
+  "Validation requirements": "Điều kiện kiểm chứng",
+  "Prediction checks": "Kiểm tra dự đoán",
+  "Schedule": "Lịch tập"
 });
