@@ -36,6 +36,12 @@ Save       → validate one candidate journal → activity log plus same-date ch
 ## Training load
 `training-load.mjs` smooths daily session-RPE load (manual and file-imported logs) into fitness, fatigue, form and weekly change; `load-view.mjs` renders the Progress card. Informational only: no model, plan or forecast reads it.
 
+## Application shell
+
+Today, Coach, Progress and Plan share the same destinations on desktop and mobile. Profile opens from the account button. Today includes calendar week and month views, and Plan provides week-by-week targets. The Today summary and weekly list share the active day without repeating its session. Coach opens on model status and actions, with interpretation and validation details expandable.
+
+The stylesheet uses the paper, accent and status tokens for the journal theme. It also defines the shared type scale, focus ring and touch targets. Be Vietnam Pro 5.3.1 is served from `app/dist/fonts/` with Latin and Vietnamese WOFF2 subsets and the OFL license. The service worker precaches those font files. Key numeric fields use a monospaced system face for aligned digits.
+
 ## Language
 
 `i18n.mjs` selects English or Vietnamese at the UI boundary. `vi.mjs` contains Vietnamese display messages. Dates and numbers use the same selected locale. The preference is stored separately from the training journal, and workout data, notes, backups and model inputs retain their underlying values.
