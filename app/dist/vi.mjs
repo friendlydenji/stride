@@ -1016,5 +1016,17 @@ export const VI=Object.freeze({
   "Trail activities must be 1–330 minutes.": "Hoạt động trail phải có thời lượng từ 1 đến 330 phút.",
   "Taper": "Giảm tải trước giải",
   "EFFORT": "MỨC GẮNG SỨC",
-  "WORKOUT": "BUỔI TẬP"
+  "WORKOUT": "BUỔI TẬP",
+  "Previous week": "Tuần trước",
+  "Previous month": "Tháng trước",
+  "Next month": "Tháng sau",
+  "Week at a glance": "Xem nhanh cả tuần",
+  "Rest": "Nghỉ",
+  "View day": "Xem lịch ngày",
+  "View workout": "Xem buổi tập",
+  "Check in": "Ghi nhận",
+  "This week": "Tuần này",
+  "Runs": "Buổi chạy",
+  "Minutes logged": "Phút đã ghi",
+  "Reschedule": "Đổi lịch"
 });

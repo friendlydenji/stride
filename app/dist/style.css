@@ -257,3 +257,52 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .mobile-nav { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); color: var(--ink); }
   .mobile-nav .nav-item { text-align: center; }
 }
+
+/* Today */
+.today-stack { display: grid; gap: var(--space-4); max-width: 960px; }
+.today-stack .workout-hero {
+  color: var(--ink); background: var(--card); padding: var(--space-6); min-height: 0;
+  border-radius: var(--radius); display: block; isolation: auto;
+}
+.today-stack .hero-content { width: auto; }
+.today-stack .hero-content h2 { color: var(--ink); font-size: var(--text-xl); margin: 8px 0; line-height: 1.25; }
+.today-stack .hero-today, .today-stack .hero-metrics, .today-stack .hero-metrics strong { color: var(--muted); }
+.today-stack .hero-metrics { display: flex; gap: 8px 20px; margin: 12px 0; flex-wrap: wrap; }
+.today-stack .hero-metrics > div { border: 0; padding: 0; }
+.today-stack .hero-eyebrow { gap: 8px; display: flex; flex-wrap: wrap; }
+.today-stack .hero-badge { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
+.today-stack .hero-badge.completed { background: var(--done-soft); color: var(--done); }
+.today-stack .hero-badge.on-hold { background: var(--hold-soft); color: var(--hold); }
+.today-stack .hero-actions { display: flex; gap: var(--space-3); align-items: center; margin: 0; flex-wrap: wrap; }
+.today-stack .hero-secondary { color: var(--accent); padding-inline: 8px; }
+.today-stack .additional-day-sessions { border-top: 1px solid var(--rule); padding: 0 var(--space-6) var(--space-3); }
+.today-stack .day-detail-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.today-stack .additional-day-sessions .day-detail-actions { margin: 8px 0 0; }
+.week-strip { display: grid; grid-template-columns: repeat(7,minmax(0,1fr)); gap: 4px; }
+.week-strip button { display: grid; place-items: center; align-content: center; min-width: 0; min-height: 64px;
+  padding: 4px 1px; border: 1px solid var(--rule); border-radius: var(--radius-md); background: var(--card); font-size: var(--text-xs); }
+.week-strip button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+.week-strip button[aria-current="date"] > strong { text-decoration: underline; text-underline-offset: 3px; }
+.week-strip button[data-status="completed"] .day-status { color: var(--done); }
+.week-strip .day-status { color: var(--muted); }
+.compact-checkin, .week-overview { padding: var(--space-4); }
+.compact-checkin { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; align-items: center; }
+.compact-checkin h2,.week-overview h2 { font-size: var(--text-base); }
+.compact-checkin p { color: var(--muted); font-size: var(--text-sm); }
+.week-overview .week-summary { display: grid; grid-template-columns: repeat(4,minmax(0, 1fr)); gap: 8px; margin: 8px 0 0; }
+.week-overview .week-summary > div { display: flex; flex-direction: column-reverse; align-items: flex-start; padding: 0 8px; border: 0; border-left: 1px solid var(--rule); background: transparent; }
+.week-overview dt { color: var(--muted); font-size: var(--text-xs); }
+.week-overview dd { margin: 0; color: var(--ink); font-size: var(--text-lg); font-weight: 700; }
+.today-stack .calendar-toolbar { margin: 0 0 8px; gap: 8px; }
+.today-stack .calendar-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.today-stack .calendar-controls .today-btn { display: inline-flex; }
+.cycle-label { color: var(--muted); font-size: var(--text-sm); }
+@media(max-width:650px) {
+  .topbar h1 { font-size: var(--text-lg); }
+  .today-stack .workout-hero { padding: 16px; }
+  .today-stack .hero-content h2 { font-size: var(--text-lg); }
+  .today-stack .additional-day-sessions { padding: 0 16px 12px; }
+  .week-strip .day-status { display: none; }
+  .week-strip button[data-status="planned"] strong { border-bottom: 2px solid var(--accent); }
+  .week-strip button[data-status="completed"] strong { border-bottom: 2px solid var(--done); }
+}

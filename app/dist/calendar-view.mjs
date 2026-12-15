@@ -20,9 +20,23 @@ function summary(state, session) {
   return [minutes ? translate(minutes + ' min') : '', translate(prescription?.paceText), translate(sessionStatus(session))].filter(Boolean).join(' · ');
 }
 
-export function weekCalendar(state, start, selected, today, {fmt, esc}) {
+export function weekStrip(state,start,selected,today,{fmt,esc}){
+ const items=Array.from({length:7},(_,index)=>{
+  const date=addDays(start,index),sessions=daySessions(state,date).filter(session=>session.type!=='rest');
+  const status=sessions.length?(sessions.every(session=>session.done)?'Completed':'Planned'):'Rest';
+  return html`<button data-action="select-day" data-date="${date}" data-inline="true"
+    data-status="${status.toLowerCase()}" aria-current="${date===today?'date':'false'}" aria-pressed="${date===selected}"
+    aria-label="${esc(fmt(date,{weekday:'long',day:'numeric',month:'long'}))} · ${esc(translate(status))}">
+    <span>${fmt(date,{weekday:'short'})}</span><strong>${fmt(date,{day:'numeric'})}</strong>
+    <span class="day-status">${esc(translate(status))}</span></button>`;
+ });
+ return html`<div class="week-strip" role="group" aria-label="Week at a glance">${items.join('')}</div>`;
+}
+
+export function weekCalendar(state, start, selected, today, {fmt, esc, omit=null}) {
   const rows = Array.from({length: 7}, (_, index) => {
     const date = addDays(start, index);
+    if(date===omit)return '';
     const sessions = daySessions(state, date).filter(session => session.type !== 'rest');
     const items = sessions.length ? sessions.map(session =>
       html`<span class="calendar-session"><strong>${esc(titleFor(session))}</strong><small>${esc(summary(state, session))}</small></span>`
@@ -46,7 +60,15 @@ export function monthCalendar(state, month, selected, today, {fmt, esc}) {
   return html`<div class="month-grid"><div class="month-weekdays">${WEEKDAYS.map((day,index) => html`<span>${dayLabel(day,index)}</span>`).join('')}</div><div class="month-cells">${cells.join('')}</div></div>`;
 }
 
-export function selectedDay(state, date, today, {fmt, esc}) {
-  const sessions = daySessions(state,date).filter(session => session.type !== 'rest');
-  return html`<section class="card selected-day"><div class="section-title"><h2>${fmt(date,{weekday:'long',month:'long',day:'numeric'})}</h2></div>${sessions.length ? sessions.map(session => html`<button class="selected-session" data-action="workout" data-date="${date}" data-session="${esc(session.sessionKey || 'main')}" ${session.recordId ? `data-record="${esc(session.recordId)}"` : ''}><strong>${esc(titleFor(session))}</strong><span>${esc(summary(state,session))}</span></button>`).join('') : html`<p>Rest / no session planned</p>`}<div class="day-detail-actions"><button class="btn white" data-action="edit-day" data-date="${date}">Edit day</button>${date <= today ? html`<button class="btn white" data-action="add-activity" data-date="${date}">Add activity</button>` : ''}</div></section>`;
+export function selectedDay(state,date,today,{fmt,esc,omit=null,embedded=false}) {
+ const sessions=daySessions(state,date).filter(session=>session.type!=='rest'&&
+   !(omit&&(omit.recordId?session.recordId===omit.recordId:!session.recordId&&session.sessionKey===omit.sessionKey)));
+ const links=sessions.map(session=>html`<button class="selected-session" data-action="workout" data-date="${date}"
+  data-session="${esc(session.sessionKey||'main')}" ${session.recordId?`data-record="${esc(session.recordId)}"`:''}>
+  <strong>${esc(titleFor(session))}</strong><span>${esc(summary(state,session))}</span></button>`).join('');
+ const actions=html`<div class="day-detail-actions"><button class="btn white" data-action="edit-day" data-date="${date}">Edit day</button>
+  ${date<=today?html`<button class="btn white" data-action="add-activity" data-date="${date}">Add activity</button>`:''}</div>`;
+ if(embedded)return html`<div class="additional-day-sessions">${links}${actions}</div>`;
+ return html`<section class="card selected-day"><div class="section-title"><h2>${fmt(date,{weekday:'long',month:'long',day:'numeric'})}</h2></div>
+  ${links||html`<p>Rest / no session planned</p>`}${actions}</section>`;
 }
