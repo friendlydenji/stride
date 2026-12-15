@@ -217,3 +217,43 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 @media (max-width: 680px) {
   .language-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }
+
+/* Journal navigation */
+.sidebar {
+  width: 196px; padding: 24px 16px; background: var(--card); color: var(--ink);
+  border-right: 1px solid var(--rule);
+}
+.sidebar .brand { padding: 0 8px; margin-bottom: 40px; }
+.sidebar .brand-mark i, .sidebar .brand-dot { color: var(--accent); }
+.side-nav .nav-item { color: var(--ink); min-height: 44px; }
+.side-nav .nav-item:hover, .side-nav .nav-item.active { background: var(--accent-soft); color: var(--accent); }
+.side-nav .nav-item.active .icon { color: currentColor; }
+.main { margin-left: 196px; min-width: 0; max-width: 1500px; }
+.topbar { display: flex; justify-content: space-between; gap: var(--space-4); align-items: flex-start; }
+.topbar h1 { font-size: var(--text-xl); line-height: 1.25; }
+.top-actions { display: flex; align-items: center; gap: var(--space-2); flex-shrink: 0; }
+.language-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.language-picker select, .quick-actions summary, .profile-trigger {
+  min-width: 44px; min-height: 44px; border: 1px solid var(--line);
+  background: var(--card); color: var(--ink); border-radius: var(--radius-md);
+}
+.quick-actions { position: relative; }
+.quick-actions summary { display: grid; place-items: center; font-size: var(--text-lg); cursor: pointer; list-style: none; }
+.quick-actions summary::-webkit-details-marker { display: none; }
+.quick-actions-list {
+  position: absolute; top: calc(100% + 4px); right: 0; min-width: 192px; z-index: 30;
+  display: grid; padding: var(--space-2); background: var(--card); border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+}
+.quick-actions-list button { min-height: 44px; padding: 8px; white-space: nowrap; }
+.profile-trigger { display: flex; align-items: center; justify-content: center; gap: 8px; }
+@media (min-width: 901px) {
+  .profile-trigger { position: fixed; left: 16px; bottom: 20px; width: 164px; z-index: 21; }
+}
+@media (max-width: 900px) {
+  .sidebar { display: none; }
+  .main { margin-left: 0; }
+  .profile-trigger span { display: none; }
+  .mobile-nav { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); color: var(--ink); }
+  .mobile-nav .nav-item { text-align: center; }
+}
