@@ -72,9 +72,52 @@ function sessionTitle(s){
 }
 function badge(s){return html`<span class="tag ${s.type}">${icon(s.type)}${s.done?translate('Completed'):s.skipped?translate('Skipped'):translate(typeName[s.type])}</span>`;}
 function cycleStart(d){if(d<state.start||d>=addDays(state.start,planDays(state)))return monday(d);return addDays(state.start,weekIndex(state,d)*7);}
+function programWeekRow(week,program,trail){
+ const sessionLabels=Object.values(week.runSlots).filter(run=>run.minutes>0).map(run=>
+  html`<span>${run.minutes}′ ${esc(translate(RUN_TYPES[run.kind]?.name||run.kind))}</span>`).join('');
+ const label=(name)=>esc(translate(name));
+ return html`<tr class="${week.deload||week.taper?'deload-row':''}">
+  <td><button data-action="program-week" data-week="${week.index}"><strong>Week ${week.number}</strong>
+   <span>${esc(translate(week.kind))}</span></button></td>
+  <td data-label="${label('Runs')}">${week.runCount??program.baseline.weeklyRuns}/${week.requestedRuns??program.baseline.weeklyRuns}</td>
+  <td data-label="${label('Running')}"><strong>${week.runMinutes} min</strong>
+   ${trail?html`<small>${num(week.ascentTarget)} m ascent</small>`:html`<small>≈ ${num(week.easyEquivalentKm)} easy-equivalent km</small>`}</td>
+  <td data-label="${label('Sessions')}" class="program-week-sessions">${sessionLabels||label('No running')}</td>
+  <td data-label="${label('Strength / support')}"><strong>${week.strengthCount??3} sessions · ${week.strengthSets} sets</strong></td>
+  <td data-label="${label('Main dose')}">${week.dose.sets} × ${week.dose.reps} reps</td>
+  <td data-label="${label('Hold / set')}">${week.dose.holdSeconds} sec</td>
+  <td data-label="${label('Strength RPE')}">${week.dose.rpe}/10</td>
+  <td data-label="${label('Total')}">${week.totalMinutes} min${week.limited?html`<small>Session cap applied</small>`:''}</td>
+ </tr>`;
+}
 function programView(){
- const p=programFor(state),trail=p.version==='goal-plan-v4',current=Math.max(0,Math.min(p.weeks.length-1,weekIndex(state,today))),max=Math.max(1,...p.weeks.map(w=>w.runMinutes)),peak=p.weeks.reduce((a,b)=>a.runMinutes>b.runMinutes?a:b),schedule=normalizedSchedule(state.profile,state.start);
- return html`${!state.onboarded?onboardingBanner():''}<section class="program-intro card"><div><span class="eyebrow">${esc(translate(p.goalName||translate('Hybrid training')))} · ${p.weeks.length} WEEKS</span><h2>A clear plan. Room to adapt.</h2><p>Your starting fitness sets the load. The plan includes build weeks, recovery and goal-specific sessions. Daily feedback adjusts the plan while preserving its baseline.</p></div><div class="program-actions"><button class="btn coral" data-action="program-week" data-week="${current}">${icon('calendar')}Open week ${current+1}</button><button class="btn white" data-action="nav" data-view="profile">Change plan</button></div></section>${forecastPanel()}${p.readiness?html`<section class="card readiness-note"><strong>${esc(typeof p.readiness==='string'?translate('Plan readiness'):trail?translate(p.readiness.status):p.readiness.ready?translate('Plan readiness: current entry requirements met'):translate('Foundation required'))}</strong>${p.readiness.reasons?.length?html`<ul>${p.readiness.reasons.map(reason=>html`<li>${esc(translate(reason))}</li>`).join('')}</ul>`:''}<p>${esc(typeof p.readiness==='string'?p.readiness:translate(p.readiness.notice||p.readiness.status))}</p></section>`:''}<div class="program-metrics"><div><strong>${p.baseline.weeklyRuns} + ${p.weeks[current].strengthCount??3}</strong><span>runs + strength/support sessions per week</span></div><div><strong>${short(state.start)}</strong><span>plan start</span></div><div><strong>${short(addDays(state.start,planDays(state)-1))}</strong><span>plan end</span></div><div><strong>${WEEKDAYS[schedule.longDay]}</strong><span>preferred long-run day</span></div></div><section class="card period-chart-card"><div class="section-title"><div><span class="eyebrow">PLANNED RUNNING TIME</span><h2>Build, recover, prepare.</h2></div><span class="chart-key"><i></i>Build <i class="deload"></i>Recovery / taper</span></div><div class="period-chart-scroll"><div class="period-bars">${p.weeks.map(w=>html`<button class="period-column ${w.deload||w.taper?'deload':''} ${w.index===current?'current':''}" data-action="program-week" data-week="${w.index}" aria-label="Week ${w.number}: ${w.runMinutes} running minutes"><span>${w.runMinutes}′</span><i style="height:${Math.max(10,w.runMinutes/max*100)}%"></i><b>${w.number}</b><small>${translate(w.kind)}</small></button>`).join('')}</div></div><p class="program-footnote">This is the original plan, not completed load. More running days divide the weekly budget. A low starting volume may require fewer runs initially. Peak planned week: ${peak.number}, ${peak.runMinutes} running minutes.</p></section><section class="card program-table-card"><div class="section-title"><div><span class="eyebrow">EVERY WEEK, ALREADY PLANNED</span><h2>Know what comes next.</h2></div><span class="model-version">${p.version}</span></div><div class="program-table-scroll"><table class="program-table"><thead><tr><th>Week</th><th>Runs</th><th>Running</th><th>Sessions</th><th>Strength / support</th><th>Main dose</th><th>Hold / set</th><th>Strength RPE</th><th>Total</th></tr></thead><tbody>${p.weeks.map(w=>html`<tr class="${w.deload||w.taper?'deload-row':''}"><td><button data-action="program-week" data-week="${w.index}"><strong>${w.number}</strong><span>${translate(w.kind)}</span></button></td><td>${w.runCount??p.baseline.weeklyRuns}/${w.requestedRuns??p.baseline.weeklyRuns}<small>${w.frequencyLimited?translate('Building frequency'):'Scheduled'}</small></td><td><strong>${w.runMinutes} min</strong>${trail?html`<small>${num(w.ascentTarget)} m ascent</small>`:html`<small>≈ ${num(w.easyEquivalentKm)} easy-equivalent km</small>`}</td><td>${Object.values(w.runSlots).filter(r=>r.minutes>0).map(r=>`${r.minutes}′ ${esc(translate(RUN_TYPES[r.kind]?.name||r.kind))}`).join(html`<br>`)||translate('No running')}</td><td><strong>${w.strengthCount??3} sessions · ${w.strengthSets} sets</strong></td><td>${w.dose.sets} × ${w.dose.reps} reps</td><td>${w.dose.holdSeconds} sec</td><td>${w.dose.rpe}/10</td><td>${w.totalMinutes} min<small>${w.limited?translate('Session cap applied'):translate('Includes set recovery')}</small></td></tr>`).join('')}</tbody></table></div><p class="program-footnote">${translate(trail?'Trail weeks use running time and ascent. Select any calendar day to see its workout targets.':'Easy-equivalent km are a volume reference. Each workout shows its own VDOT-based pace range and distance estimate. Select any calendar day to change its activities.')}</p></section>`;
+ const plan=programFor(state),trail=plan.version==='goal-plan-v4';
+ const current=Math.max(0,Math.min(plan.weeks.length-1,weekIndex(state,today)));
+ const peak=plan.weeks.reduce((highest,week)=>week.runMinutes>highest.runMinutes?week:highest);
+ const readiness=plan.readiness,goal=translate(plan.goalName||'Hybrid training');
+ return html`<div class="plan-stack"><section class="program-intro card"><div>
+  <h2>${esc(goal)} · ${plan.weeks.length} weeks</h2>
+  <p>${short(state.start)} – ${short(addDays(state.start,planDays(state)-1))}</p><p>${plan.baseline.weeklyRuns} + ${plan.weeks[current].strengthCount??3} runs + strength/support sessions per week</p>
+  ${readiness?html`<p class="plan-readiness">${esc(translate(typeof readiness==='string'?readiness:readiness.status))}</p>
+   ${readiness.reasons?.length?html`<details><summary>Preparation details</summary>
+    <ul>${readiness.reasons.map(reason=>html`<li>${esc(translate(reason))}</li>`).join('')}</ul>
+    <p>${esc(translate(readiness.notice||''))}</p></details>`:''}`:''}
+  </div><div class="program-actions">
+   <button class="btn coral" data-action="program-week" data-week="${current}">Open week ${current+1}</button>
+   <button class="btn white" data-action="nav" data-view="profile">${esc(translate(state.onboarded?'Change plan':'Build my plan'))}</button>
+  </div></section>
+  ${forecastPanel()}
+  <section class="card period-chart-card"><div class="section-title"><h2>Planned running time</h2>
+   <div class="chart-key"><span><i></i>Build</span><span><i class="deload"></i>Recovery / taper</span></div></div>
+   <div class="period-chart-scroll"><div class="period-bars" style="--week-count:${plan.weeks.length}">
+    ${plan.weeks.map(week=>html`<button class="period-column ${week.deload||week.taper?'deload':''} ${week.index===current?'current':''}"
+      data-action="program-week" data-week="${week.index}" aria-label="Week ${week.number}: ${week.runMinutes} running minutes">
+      <i style="height:${peak.runMinutes?Math.max(2,week.runMinutes/peak.runMinutes*100):2}%"></i><b>${week.number}</b></button>`).join('')}
+   </div></div></section>
+  <section class="card program-table-card"><h2>Weekly plan</h2><div class="program-table-scroll"><table class="program-table">
+   <thead><tr><th>Week</th><th>Runs</th><th>Running</th><th>Sessions</th><th>Strength / support</th><th>Main dose</th><th>Hold / set</th><th>Strength RPE</th><th>Total</th></tr></thead>
+   <tbody>${plan.weeks.map(week=>programWeekRow(week,plan,trail)).join('')}</tbody></table></div></section>
+ </div>`;
 }
 const MAIN_NAV=[
  ['plan','calendar','Today'],['model','settings','Coach'],['progress','chart','Progress'],['program','plan','Plan']
@@ -638,11 +681,16 @@ if(globalThis.location?.search?.includes('strava=')){view='profile';refreshStrav
 if('serviceWorker' in navigator&&!window.StrideNativeStorage)navigator.serviceWorker.register('./sw.js').catch(()=>{});
 
 function forecastPanel(){
- const f=forecastFor(state,today);
- if(isTrailGoal(f.goal))return html`<section class="card fitness-card"><h2>Trail training targets</h2>
-  <p>${esc(translate(f.reason))}</p><p>Trail targets use time, ascent and effort.</p></section>`;
- const p=trainingPaces(state,today),bands=[['Easy / long','easy'],['Marathon','marathon'],['Threshold','threshold'],['Interval','interval'],['Repetition','repetition']];
- return html`<section class="card fitness-card"><div class="section-title"><div><span class="eyebrow">FITNESS & PACE TARGETS</span><h2>${f.timeMinutes?`${formatDuration(f.timeMinutes)} · ${esc(f.goal||translate('race equivalent'))}`:translate('Your training pace guide')}</h2></div><button class="text-btn" data-action="fitness-details">Why this estimate?</button></div><p>${esc(f.reason||p.reason||translate('Add a recent benchmark for a stronger estimate.'))}</p>${f.rangeMinutes?html`<p class="forecast-range">Estimated range: <strong>${formatDuration(f.rangeMinutes[0])}–${formatDuration(f.rangeMinutes[1])}</strong> · ${f.provisional?translate('Provisional estimate'):translate('Current fitness equivalent')}</p>`:''}<div class="pace-bands">${bands.map(([label,key])=>html`<div><small>${label}</small><strong>${p[key]?`${pace(p[key].min)}–${pace(p[key].max)}`:'—'}</strong><span>min/km</span></div>`).join('')}</div><p class="prescription-note">${p.vdot!=null?`Estimated VDOT ${num(p.vdot)} · `:''}Paces use a transparent Daniels-style model. Weather, hills and recovery matter. A finish-time equivalent describes current fitness, not a promised improvement by the end of this plan.</p></section>`;
+ const forecast=forecastFor(state,today);
+ if(isTrailGoal(forecast.goal))return html`<section class="card fitness-card"><h2>Trail training targets</h2>
+   <p>${esc(translate(forecast.reason))}</p><p>Trail targets use time, ascent and effort.</p></section>`;
+ const targets=trainingPaces(state,today),bands=[['Easy / long','easy'],['Marathon','marathon'],['Threshold','threshold'],['Interval','interval'],['Repetition','repetition']];
+ return html`<section class="card fitness-card"><div class="section-title"><h2>Current fitness</h2>
+  <button class="text-btn" data-action="fitness-details">Pace and forecast details</button></div>
+  ${forecast.timeMinutes?html`<p class="forecast-range"><strong>${formatDuration(forecast.timeMinutes)}</strong> · ${esc(translate(forecast.provisional?'Provisional estimate':'Current fitness equivalent'))}${forecast.goal?' · '+esc(forecast.goal):''}
+   ${forecast.rangeMinutes?html`<span>Estimated range: ${formatDuration(forecast.rangeMinutes[0])}–${formatDuration(forecast.rangeMinutes[1])}</span>`:''}</p>`:''}
+  <div class="pace-bands">${bands.filter(([,key])=>targets[key]).map(([label,key])=>html`<div><small>${esc(translate(label))}</small>
+   <strong>${pace(targets[key].min)}–${pace(targets[key].max)}</strong><span>min/km</span></div>`).join('')}</div></section>`;
 }
 
 function raceHistoryMarkup(forecast){

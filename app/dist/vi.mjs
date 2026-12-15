@@ -1028,5 +1028,14 @@ export const VI=Object.freeze({
   "This week": "Tuần này",
   "Runs": "Buổi chạy",
   "Minutes logged": "Phút đã ghi",
-  "Reschedule": "Đổi lịch"
+  "Reschedule": "Đổi lịch",
+  "Week {}": "Tuần {}",
+  "Preparation details": "Chi tiết chuẩn bị",
+  "Planned running time": "Thời lượng chạy dự kiến",
+  "Weekly plan": "Lịch từng tuần",
+  "Pace and forecast details": "Chi tiết pace và dự báo",
+  "Sessions": "Buổi tập",
+  "Total": "Tổng",
+  "min/km": "phút/km",
+  "Threshold": "Ngưỡng"
 });

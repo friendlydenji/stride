@@ -306,3 +306,44 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .week-strip button[data-status="planned"] strong { border-bottom: 2px solid var(--accent); }
   .week-strip button[data-status="completed"] strong { border-bottom: 2px solid var(--done); }
 }
+
+/* Plan and weekly ledger */
+.plan-stack { display: grid; gap: 16px; }
+.plan-stack > .card { margin: 0; background: var(--card); padding: 20px; }
+.plan-stack .program-intro { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+.plan-stack .program-intro h2 { margin: 0 0 8px; line-height: 1.3; }
+.plan-intro .plan-readiness, .plan-stack .plan-readiness { margin-top: 8px; }
+.plan-stack .program-actions { flex-direction: row; width: auto; gap: 8px; }
+.plan-stack .program-actions .btn { width: auto; }
+.plan-stack .pace-bands { display: grid; grid-template-columns: repeat(auto-fit,minmax(108px,1fr)); gap: 8px; margin-top: 8px; }
+.plan-stack .pace-bands > div { background: transparent; border: 0; border-left: 1px solid var(--rule); border-radius: 0; padding: 8px; min-width: 0; }
+.plan-stack .forecast-range { display: flex; flex-wrap: wrap; align-items: baseline; gap: 5px; }
+.plan-stack .chart-key { margin: 0; }
+.plan-stack .chart-key span { display: inline-flex; align-items: center; gap: 4px; }
+.plan-stack .chart-key i, .plan-stack .period-column i { background: var(--accent); }
+.plan-stack .chart-key .deload, .plan-stack .period-column.deload i { background: var(--done); }
+.plan-stack .period-chart-scroll { overflow-x: auto; padding: 8px 4px 26px; }
+.plan-stack .period-bars { height: 132px; min-width: 0; padding: 0;
+ grid-template-columns: repeat(var(--week-count),minmax(32px,1fr)); gap: 4px; }
+.plan-stack .period-column { height: 112px; min-width: 32px; }
+.plan-stack .period-column b { bottom: -24px; color: var(--muted); }
+.plan-stack .period-column.current i { box-shadow: 0 0 0 2px var(--card),0 0 0 3px var(--accent); }
+.plan-stack .program-table { width: 100%; min-width: 0; margin-top: 12px; }
+.plan-stack .program-table th { white-space: normal; background: var(--paper); color: var(--ink); }
+.plan-stack .program-table td { color: var(--ink); padding: 10px 8px; }
+.plan-stack .program-table td small, .plan-stack .program-table td:first-child button span { color: var(--muted); }
+.plan-stack .program-table td:first-child button strong { color: var(--accent); }
+.program-week-sessions > span { display: block; }
+@media(max-width:650px) {
+ .plan-stack > .card { padding: 16px; }
+ .plan-stack .program-actions { flex-wrap: wrap; }
+ .plan-stack .program-table, .plan-stack .program-table tbody { display: block; }
+ .plan-stack .program-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+ .plan-stack .program-table tr {
+   display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); margin-bottom: 12px;
+   border: 1px solid var(--rule); padding: 8px; border-radius: var(--radius-md);
+ }
+ .plan-stack .program-table td { display: block; padding: 8px; border: 0; }
+ .plan-stack .program-table td[data-label]::before { content: attr(data-label); display: block; color: var(--muted); font-size: var(--text-xs); }
+ .plan-stack .program-table td:first-child, .plan-stack .program-table .program-week-sessions { grid-column: 1/-1; border-bottom: 1px solid var(--rule); }
+}
