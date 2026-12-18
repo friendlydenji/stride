@@ -31,6 +31,11 @@ export function validateActivityDetails(log,date) {
   try { splits=activitySplits(an); } catch { return 'Invalid track splits.'; }
   if(!Array.isArray(an.splits)||splits.some(split=>!object(split)||!(split.km>0)||
     ['km','movingSec','elapsedSec','hr','cad','gain','loss','gapSec'].some(key=>!number(split[key]))))return 'Invalid track splits.';
+  const drift=an.effort?.efficiency?.drift;
+  if(drift!=null&&(!object(drift)||['startHr','endHr','minutes','startSpeed','endSpeed','breakSec'].some(key=>!number(drift[key]))))return 'Invalid heart-rate drift.';
+  const anT=an.anT;
+  if(anT!=null&&(!object(anT)||typeof anT.valid!=='boolean'||(anT.reason!=null&&!string(anT.reason))||
+    ['startMin','avgHr','last20Hr','last10Hr','paceSecPerKm','paceChangePct','gainPerKm','longestMin'].some(key=>!number(anT[key]))))return 'Invalid anaerobic threshold test.';
   const sensitivity=an.sensitivity??an.effort?.sensitivity;
   if(sensitivity!=null&&(!Array.isArray(sensitivity)||sensitivity.length!==2||sensitivity.some(item=>
     !object(item)||!Number.isFinite(item.hrMax)||!number(item.index)||

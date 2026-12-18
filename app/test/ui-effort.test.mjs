@@ -64,6 +64,7 @@ test('importing a tempo GPX shows effort, stores it compactly and shows it again
  await click('activity-import');await handlers.change({target:{id:'activity-file',files:[{name:'tempo.gpx',size:gpx.length,text:async()=>gpx}]}});
  assert.equal(fileError.textContent,'');
  assert.match(modal.innerHTML,/EFFORT FROM HEART RATE/);assert.match(modal.innerHTML,/Z5 · maximal/);assert.match(modal.innerHTML,/Cardiac drift/);
+ assert.match(modal.innerHTML,/longest uninterrupted running stretch was 20 min/,'the real tempo has walking breaks, so the evaluation explains why it is not an AnT test');
  assert.equal(Object.keys(state().logs).filter(d=>d===date).length,0,'preview saves nothing');
 
  assert.equal(submit({session:'none',sport:'run',time:'17:00',rpe:'8',pain:'0',painArea:'',assessment:'target',actualRole:'auto',note:''}),'');

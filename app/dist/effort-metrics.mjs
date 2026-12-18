@@ -38,11 +38,21 @@ export const heartRateZones=hrMax=>ZONE_BOUNDS.map((from,i)=>({zone:i+1,from:Mat
 const vo2Fraction=hrFrac=>(hrFrac*100-37)/64;
 
 function weighted(rows,c){
-  return rows.map((r,i)=>({...r,w:i?Math.min(Math.max(0,r.dt||0),c.maxSampleSec):0}));
+  return rows.map((r,i)=>({...r,i,w:i?Math.min(Math.max(0,r.dt||0),c.maxSampleSec):0}));
+}
+const wavg=(rows,key)=>sum(rows.map(r=>r[key]*r.w))/sum(rows.map(r=>r.w));
+// Longest stretch without running (walking, stopped or a recording gap) between two row indexes.
+function longestBreakSec(all,from,to){
+  let best=0,current=0;
+  for(let i=from;i<=to;i++){
+    if(all[i].kind==='run')current=0;
+    else{current+=all[i].dt||0;best=Math.max(best,current);}
+  }
+  return best;
 }
 function hrOf(r,hrMax){return finite(r.hr)&&r.hr>=30&&r.hr<=hrMax*1.15?r.hr:null;}
 
-function efficiency(run,kind,gainPerKm,c,context){
+function efficiency(run,kind,gainPerKm,c,context,all=[]){
   const hrRun=run.filter(r=>r.hr!=null&&r.w>0),secs=sum(hrRun.map(r=>r.w));
   if(secs<c.minEfRunSec)return {ef:null,driftPct:null,driftReason:'Needs at least 5 minutes of running with heart rate.'};
   const ef=rows=>{const w=sum(rows.map(r=>r.w));return (sum(rows.map(r=>r.speed*r.w))/w*60)/(sum(rows.map(r=>r.hr*r.w))/w);};
@@ -60,6 +70,10 @@ function efficiency(run,kind,gainPerKm,c,context){
   if(sum(first.map(r=>r.w))<c.driftHalfMinSec||sum(second.map(r=>r.w))<c.driftHalfMinSec){out.driftReason='Each half of the run needs at least 10 minutes after the warm-up.';return out;}
   const e1=ef(first),e2=ef(second);
   out.driftPct=round((e1-e2)/e1*100,1);
+  // The window the drift was measured on. AeT readings (aerobic-profile.mjs) need its starting heart rate, length and walking breaks.
+  out.drift={startHr:round(wavg(first,'hr'),1),endHr:round(wavg(second,'hr'),1),minutes:round(restSecs/60,1),
+    startSpeed:round(wavg(first,'speed'),2),endSpeed:round(wavg(second,'speed'),2),
+    breakSec:Math.round(longestBreakSec(all,rest[0].i,rest.at(-1).i))};
   return out;
 }
 
@@ -116,7 +130,7 @@ function effortAt(inputRows,{hrMax,kind,gainPerKm,context,config}){
   const zoneSec=[0,0,0,0,0];let belowSec=0;
   for(const r of rows){if(r.hr==null||!r.w)continue;const f=r.hr/hrMax;if(f<ZONE_BOUNDS[0]){belowSec+=r.w;continue;}let z=0;while(z<4&&f>=ZONE_BOUNDS[z+1])z++;zoneSec[z]+=r.w;}
   const run=rows.filter(r=>r.kind==='run');
-  const eff=efficiency(run,kind,gainPerKm,c,context),idx=context==='trail'?{value:null,reason:'Running index is not judged on trail.'}:runningIndex(rows,hrMax,c);
+  const eff=efficiency(run,kind,gainPerKm,c,context,rows),idx=context==='trail'?{value:null,reason:'Running index is not judged on trail.'}:runningIndex(rows,hrMax,c);
   return {
     version:EFFORT_VERSION,available:true,hrMax,hrCleaning,hrCoveragePct:Math.round(withHr/total*100),
     zones:{minutes:zoneSec.map(s=>round(s/60,1)),belowMin:round(belowSec/60,1)},

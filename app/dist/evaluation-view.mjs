@@ -12,7 +12,7 @@ function translateEvaluation(message){
 }
 
 const label={execution:'Execution vs plan',intensity:'Intensity distribution',pacing:'Pacing',
-  cardio:'Cardio',recovery:'Recovery context',terrain:'Terrain','terrain-detail':'Detailed terrain'};
+  cardio:'Cardio',threshold:'Thresholds (AeT / AnT)',ads:'Aerobic deficiency check (ADS)',recovery:'Recovery context',terrain:'Terrain','terrain-detail':'Detailed terrain'};
 
 export function evaluationMarkup(evaluation,progression=[]) {
   if(!evaluation&&!progression.length)return '';

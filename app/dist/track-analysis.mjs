@@ -5,6 +5,7 @@ import {analyzeEffort} from './effort-metrics.mjs?v=0.12.0';
 import {hasCoordinates,trackDistance} from './track-distance.mjs?v=0.12.0';
 import {analyzeTerrain,elevationTrack,TERRAIN_RULES} from './trail-analysis.mjs?v=0.12.0';
 import {buildSplits,buildProfile,packSplits} from './splits.mjs?v=0.12.0';
+import {detectAnaerobicTest} from './anaerobic-test.mjs?v=0.12.0';
 export const ANALYSIS_VERSION='track-3';
 export const MIN_USABLE_SHARE=.8;
 export const TRACK_SAMPLE_MINIMUM=60;
@@ -112,12 +113,19 @@ export function analyzeTrack(points,{longMinutes=60,hrMax=null,tzOffsetMin=420,g
   }else if(summary.movingMin>=Math.max(20,longMinutes*.85)){
     kind='long';why=`${Math.round(summary.movingMin)} minutes of moving time reaches the ${longMinutes}-minute long-session reference.`;
   }
+  // A 30-minute uninterrupted hard effort is an AnT test. The tempo rule above needs half of all running at high heart rate,
+  // which a test with warm-up and cool-down can miss, so a matching test also marks the session as tempo.
+  const anT=detectAnaerobicTest(S,segs,{hrMax,context,finalHrFrac:c.tempoHrFrac});
+  if(anT?.valid&&kind!=='interval'&&kind!=='tempo'){
+    kind='tempo';confidence='medium';
+    why=`A 30-minute uninterrupted effort from minute ${anT.startMin} matches the AnT test: average heart rate ${anT.avgHr} bpm.`;
+  }
   if(!hrMax&&kind!=='interval'){confidence='low';why+=' No max heart rate is known, so a tempo run cannot be recognised.';}
   const effort=analyzeEffort(S,{hrMax,kind,gainPerKm,context,sensitivity:true,hrAtMax:max=>hrAtMax(S,max)});
   const splitOptions={trail:Boolean(c.trail&&vertical),showElevation:Boolean(vertical)};
   const splits=buildSplits(S,splitOptions),profile=buildProfile(S,splitOptions);
   const terrain=c.trail?analyzeTerrain(S,vertical):null;
-  return {version:ANALYSIS_VERSION,context,kind,why,confidence,summary,reps,effort,tempoHrMin:round(hrHighMin),splits,profile,terrain,segments:all};
+  return {version:ANALYSIS_VERSION,context,kind,why,confidence,summary,reps,effort,tempoHrMin:round(hrHighMin),anT,splits,profile,terrain,segments:all};
 }
 
 // Small, storable version: no per-sample data, no coordinates.
@@ -126,7 +134,7 @@ export function compactAnalysis(result){
   const {summary:s}=result;
   const compact={version:result.version,context:result.context,status:'analyzed',kind:result.kind,why:result.why,confidence:result.confidence,movingMin:s.movingMin,runMin:s.runMin,walkMin:s.walkMin,stoppedMin:s.stoppedMin,
     tempoHrMin:result.tempoHrMin,avgRunPace:s.avgRunPace,avgRunHr:s.avgRunHr,peakHr:s.peakHr,walks:s.walks.slice(0,30),reps:result.reps.slice(0,30),effort:result.effort||null,
-    hrCleaning:result.effort?.hrCleaning??null,splits:result.splits,profile:result.profile,terrain:result.terrain,
+    hrCleaning:result.effort?.hrCleaning??null,...(result.anT?{anT:result.anT}:{}),splits:result.splits,profile:result.profile,terrain:result.terrain,
     sensitivity:result.effort?.sensitivity??null};
   if(compact.effort)compact.effort={...compact.effort,sensitivity:undefined};
   if(new TextEncoder().encode(JSON.stringify(compact)).length>ANALYSIS_STORAGE_BUDGET){

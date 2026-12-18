@@ -8,6 +8,7 @@ import {activityEntries,activitiesOn,activityForSession,isManual} from './record
 import {validateSchedule} from './calendar-plan.mjs?v=0.12.0';
 import {trainingPaces} from './vdot.mjs?v=0.12.0';
 import {reconcileActivity} from './activity-role.mjs?v=0.12.0';
+import {validateAdviceState} from './advice-state.mjs?v=0.12.0';
 // Conservative planning heuristics; not a diagnostic or rehabilitation model.
 export const DAY = 86400000;
 export const keyDate = (date = new Date()) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh', year: 'numeric', month: '2-digit', day: '2-digit' }).format(date);
@@ -371,6 +372,8 @@ export function validateBackup(data){
   if(!record(data)||data.version!==2||!validDate(data.start)||typeof data.onboarded!=='boolean'||!record(data.profile))return 'This file is not a valid Stride v2 backup.';
   const forecastIssue=validateRaceSnapshots(data.raceSnapshots);
   if(forecastIssue)return forecastIssue;
+  const adviceIssue=validateAdviceState(data.advice);
+  if(adviceIssue)return adviceIssue;
   const p=data.profile;
   if(data.learning!=null&&(!record(data.learning)||typeof data.learning.enabled!=='boolean'))return 'Invalid personal-model settings.';
   if(data.program&&!validProgram(data.program))return 'The saved baseline plan is altered or invalid.';

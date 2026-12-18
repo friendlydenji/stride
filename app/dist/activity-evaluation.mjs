@@ -3,11 +3,14 @@ import {classifyActivity} from './activity-role.mjs?v=0.12.0';
 import {comparableActivities,comparableSummary,enoughComparables} from './activity-trends.mjs?v=0.12.0';
 import {RECOVERY_RULES} from './recovery-context.mjs?v=0.12.0';
 import {activitySplits} from './splits.mjs?v=0.12.0';
+import {AET_RULES,ANT_WINDOW_DAYS,ADS_RULES,aerobicProfile,aetReading,antReading,adsStatus} from './aerobic-profile.mjs?v=0.12.0';
+import {ANT_RULES} from './anaerobic-test.mjs?v=0.12.0';
 
 export const EVALUATION_RULES=Object.freeze({below:.9,above:1.1,easyZoneShare:.2,pacingShift:.05});
 export const EVALUATION_BUDGET=2048;
 const finite=Number.isFinite;
 const round=(value,digits=1)=>+value.toFixed(digits);
+const clock=sec=>`${Math.floor(sec/60)}:${String(Math.round(sec%60)).padStart(2,'0')}`;
 
 function halfPaces(splits) {
   const total=splits.reduce((sum,s)=>sum+s.km,0);
@@ -33,7 +36,7 @@ export function evaluateActivity(state,entry) {
     const statements=[];
     return {
       add:(text,inputs)=>statements.push({text,inputs}),
-      close:reason=>statements.length?sections.push({id,statements}):notAssessed.push({id,reason})
+      close:reason=>statements.length?sections.push({id,statements}):reason!=null&&notAssessed.push({id,reason})
     };
   }
   const execution=section('execution');
@@ -79,6 +82,48 @@ export function evaluateActivity(state,entry) {
       {ef:eff.ef,...(comparison?{median:comparison.typical,samples:values.length}:{})});
   }
   cardio.close(trail?'Cardiac drift and road efficiency are withheld on trail.':'Needs enough steady running with valid heart-rate data.');
+
+  // Thresholds: AeT from the drift of a steady run, AnT from a 30-minute test, and the 10% rule between them.
+  const threshold=section('threshold'),ads=section('ads');
+  let found=false;
+  if(!trail) {
+    const reading=aetReading(log,role),test=antReading(log,role),anT=an?.anT;
+    if(reading?.eligible) {
+      found=true;
+      const {driftPct:d,minutes:m,hr}=reading,head=`Drift ${d}% over ${m} min`;
+      threshold.add(reading.kind==='above'?`${head}: the starting heart rate of ${hr} bpm was above your aerobic threshold (AeT).`:
+        reading.kind==='exact'?`${head}: your aerobic threshold (AeT) is about ${hr} bpm, the starting heart rate.`:
+        `${head}: heart rate stayed coupled to pace, so your aerobic threshold (AeT) is at least ${hr} bpm.`,
+        {driftPct:d,minutes:m,startHr:hr,aet:reading.kind});
+    } else if(reading) {
+      threshold.add(reading.reason,{driftPct:reading.driftPct,minutes:reading.minutes,eligible:false});
+    }
+    if(test) {
+      found=true;
+      threshold.add(`AnT test: average heart rate ${test.hr} bpm over 30 min (last 20 min ${test.last20Hr} bpm), pace ${clock(test.paceSecPerKm)}/km.`,
+        {antHr:test.hr,last20Hr:test.last20Hr,paceSecPerKm:test.paceSecPerKm});
+      if(test.paceChangePct>ANT_RULES.paceShift*100)
+        threshold.add(`Second-half pace was ${test.paceChangePct}% slower than the first half. The start was probably too fast, so treat this AnT with caution.`,{paceChangePct:test.paceChangePct});
+    }
+    if(role==='quality'&&anT?.valid===false)threshold.close(anT.reason);
+    else threshold.close(null);
+    if(found) {
+      const profile=aerobicProfile(state,entry.date,entry),verdict=profile.ads;
+      if(verdict&&['exact','atLeast'].includes(profile.aet?.kind)) {
+        const {gapPct:gap,state:verdictState}=verdict,limit=ADS_RULES.gapPct,aetHr=profile.aet.hr,antHr=profile.ant.hr;
+        const who=profile.aet.kind==='exact'?`AeT is about ${aetHr} bpm and AnT is ${antHr} bpm`:`AeT is at least ${aetHr} bpm and AnT is ${antHr} bpm`;
+        const advice='This points to aerobic deficiency (ADS): build more easy volume below AeT.';
+        ads.add(verdictState==='check'?`AeT (${aetHr} bpm) is not below AnT (${antHr} bpm), so one reading is off. Repeat the AnT test with a steady hard effort.`:
+          verdictState==='within'?`${who}: the gap is ${gap}% of AnT heart rate, within the ${limit}% limit.`:
+          verdictState==='deficient'?`${who}: the gap is ${gap}% of AnT heart rate, above the ${limit}% limit. ${advice}`:
+          `${who}: the gap is up to ${gap}% of AnT heart rate. AeT is not pinned down yet, so aerobic deficiency cannot be confirmed.`,
+          {aetHr,antHr,gapPct:gap,state:verdictState});
+        ads.close(null);
+      } else if(profile.aet?.kind==='below'&&profile.ant) ads.close(`The 10% check needs an AeT reading. Your latest steady run started at ${profile.aet.ceilingHr} bpm, above AeT. Repeat it at a lower heart rate.`);
+      else if(!profile.ant) ads.close(`The 10% check needs an AnT test from the last ${ANT_WINDOW_DAYS} days: 30 minutes of the hardest steady effort you can hold, flat, without walking breaks.`);
+      else ads.close(`The 10% check needs an AeT reading from the last ${AET_RULES.windowDays} days: a steady easy run of about 50 minutes with no walking breaks.`);
+    }
+  }
 
   const recovery=section('recovery'),r=log.recovery;
   if(finite(r?.rhrDelta))recovery.add(`Morning RHR ${r.rhrDelta>=0?'+':''}${r.rhrDelta} bpm vs baseline${r.rhrDelta>=RECOVERY_RULES.rhrAbove?' · elevated':''}.`,{rhrDelta:r.rhrDelta});
